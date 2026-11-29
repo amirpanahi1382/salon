@@ -1105,7 +1105,7 @@ void main() {
     expect(find.text('Leila'), findsNothing);
     expect(find.text(AppStrings.dashboardWelcome), findsOneWidget);
     expect(find.text(AppStrings.overallPerformanceTitle), findsNothing);
-    expect(find.text(AppStrings.dashboardHeroTitle), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideTitle), findsOneWidget);
     expect(find.text(AppStrings.metricSalonCustomers), findsOneWidget);
     expect(find.text(AppStrings.dashboardSalonMessages), findsNWidgets(2));
     expect(find.text(AppStrings.dashboardVipMessages), findsNWidgets(2));
@@ -1128,23 +1128,22 @@ void main() {
     expect(find.text('در صف'), findsNothing);
     expect(find.text('امروز'), findsNothing);
     expect(find.text(AppStrings.dashboardMessageResultsTitle), findsOneWidget);
-    expect(find.text(AppStrings.dashboardFirstActionTitle), findsOneWidget);
-    expect(find.text(AppStrings.dashboardFirstActionBody), findsOneWidget);
-    expect(find.text(AppStrings.dashboardFirstActionButton), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideBody), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideVipButton), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideOrdinaryButton), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideVipFollowupsButton), findsOneWidget);
     expect(find.text(AppStrings.followUpsTitle), findsNothing);
-    final heroY = tester
-        .getTopLeft(find.text(AppStrings.dashboardHeroTitle))
+    final guideY = tester
+        .getTopLeft(find.text(AppStrings.dashboardGuideTitle))
         .dy;
     final followUpsY = tester
         .getTopLeft(find.text(AppStrings.dashboardMessageResultsTitle))
         .dy;
-    expect(heroY, lessThan(followUpsY));
+    expect(guideY, lessThan(followUpsY));
     expect(find.byType(MetricRow), findsNothing);
   });
 
-  testWidgets('dashboard first action opens the existing follow-ups route', (
-    tester,
-  ) async {
+  testWidgets('dashboard guide opens the VIP tutorial', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1155,9 +1154,9 @@ void main() {
           builder: (context, state) => const DashboardScreen(),
         ),
         GoRoute(
-          path: '/follow-ups',
+          path: '/guide/vip',
           builder: (context, state) =>
-              const Scaffold(body: Text('follow-ups destination')),
+              const Scaffold(body: Text('VIP guide destination')),
         ),
       ],
     );
@@ -1184,12 +1183,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text(AppStrings.dashboardFirstActionButton),
+      find.text(AppStrings.dashboardGuideVipButton),
       300,
     );
-    await tester.tap(find.text(AppStrings.dashboardFirstActionButton));
+    await tester.tap(find.text(AppStrings.dashboardGuideVipButton));
     await tester.pumpAndSettle();
-    expect(find.text('follow-ups destination'), findsOneWidget);
+    expect(find.text('VIP guide destination'), findsOneWidget);
   });
 
   testWidgets('dashboard stays scrollable without overflow at 360 and 1.3x', (
@@ -1231,18 +1230,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.text(AppStrings.dashboardGuideVipFollowupsButton), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text(AppStrings.dashboardMessageResultsTitle),
       300,
     );
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.text(AppStrings.dashboardFirstActionButton),
-      300,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(AppStrings.dashboardFirstActionButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1261,11 +1254,11 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(LoadingSkeleton), findsOneWidget);
-    expect(find.text(AppStrings.dashboardHeroTitle), findsNothing);
+    expect(find.text(AppStrings.dashboardGuideTitle), findsOneWidget);
     expect(find.text(AppStrings.metricSalonCustomers), findsNothing);
     salon.performanceGate!.complete(salon.performance);
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.dashboardHeroTitle), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideTitle), findsOneWidget);
     expect(find.text(toPersianDigits('0')), findsWidgets);
   });
 
@@ -1291,7 +1284,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(ErrorView), findsOneWidget);
-    expect(find.text(AppStrings.dashboardHeroTitle), findsNothing);
+    expect(find.text(AppStrings.dashboardGuideTitle), findsOneWidget);
     expect(find.text(AppStrings.metricSalonCustomers), findsNothing);
   });
 
@@ -1332,7 +1325,7 @@ void main() {
     expect(find.text(AppStrings.openAgreedReturnsTitle), findsNothing);
     expect(find.text('عرفان صابری'), findsNothing);
     expect(find.text(AppStrings.metricRevenueThisMonth), findsNothing);
-    expect(find.text(AppStrings.dashboardHeroTitle), findsOneWidget);
+    expect(find.text(AppStrings.dashboardGuideTitle), findsOneWidget);
     expect(find.text(AppStrings.dashboardMessageResultsTitle), findsOneWidget);
     expect(find.text('نتیجه ارسال پیام‌ها'), findsNothing);
   });

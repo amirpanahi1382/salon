@@ -356,7 +356,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.dashboardHeroTitle), findsOneWidget);
+      expect(find.text(AppStrings.dashboardGuideTitle), findsOneWidget);
       expect(find.text(AppStrings.followUpsTitle), findsNothing);
     },
   );
@@ -386,22 +386,19 @@ void main() {
     expect(intentions.vipCursors, [null]);
   });
 
-  testWidgets('first-action follow-ups keeps the default customers tab', (
-    tester,
-  ) async {
+  testWidgets('VIP guide entry does not fetch follow-ups', (tester) async {
     final intentions = _bothLists();
     await _pumpRealRouter(tester, intentions: intentions);
     await tester.scrollUntilVisible(
-      find.text(AppStrings.dashboardFirstActionButton),
+      find.text(AppStrings.dashboardGuideVipFollowupsButton),
       300,
     );
-    await tester.tap(find.text(AppStrings.dashboardFirstActionButton));
+    await tester.tap(find.text(AppStrings.dashboardGuideVipFollowupsButton));
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.followUpsTitle), findsOneWidget);
-    expect(_selectedTabIndex(tester), FollowUpsTab.customers.index);
-    expect(find.text('سارا').hitTestable(), findsOneWidget);
-    expect(intentions.customerCalls, 1);
+    expect(find.text('راهنمای پیگیری VIP'), findsOneWidget);
+    expect(find.text(AppStrings.followUpsTitle), findsNothing);
+    expect(intentions.customerCalls, 0);
     expect(intentions.vipCalls, 0);
   });
 

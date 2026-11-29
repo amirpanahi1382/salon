@@ -21,6 +21,7 @@ import '../../features/customers/customer_screens.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/followups/follow_ups_screen.dart';
 import '../../features/followups/follow_ups_tab.dart';
+import '../../features/guide/feature_guide_screen.dart';
 import '../../features/opportunities/opportunities_screen.dart';
 import '../../features/recovery/open_agreed_returns_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -181,6 +182,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/payment',
         builder: (context, state) => const PaymentScreen(),
+      ),
+      GoRoute(
+        path: '/guide/vip',
+        builder: (context, state) =>
+            const FeatureGuideScreen(topic: GuideTopic.vip),
+      ),
+      GoRoute(
+        path: '/guide/ordinary',
+        builder: (context, state) =>
+            const FeatureGuideScreen(topic: GuideTopic.ordinary),
+      ),
+      GoRoute(
+        path: '/guide/vip-followups',
+        builder: (context, state) =>
+            const FeatureGuideScreen(topic: GuideTopic.vipFollowups),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),

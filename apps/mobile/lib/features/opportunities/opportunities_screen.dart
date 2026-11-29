@@ -52,7 +52,10 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    // The guide opens the VIP form directly; skip the unrelated revenue read.
+    if (!ref.read(vipSectionOpenProvider)) {
+      _load();
+    }
   }
 
   bool _isCurrentLoad(int generation, _OpportunitiesSection section) {

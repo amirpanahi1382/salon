@@ -23,8 +23,6 @@ class OverallPerformanceCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _DashboardHero(),
-        const SizedBox(height: AppTokens.space16),
         _MetricGrid(performance: performance),
         const SizedBox(height: AppTokens.space16),
         _MessageResultsPanel(
@@ -33,64 +31,6 @@ class OverallPerformanceCard extends StatelessWidget {
           onVipMessageResultsTap: onVipMessageResultsTap,
         ),
       ],
-    );
-  }
-}
-
-class _DashboardHero extends StatelessWidget {
-  const _DashboardHero();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DashboardGlassPanel(
-      accent: DashboardAccent.copper,
-      prominent: true,
-      padding: const EdgeInsets.fromLTRB(
-        AppTokens.space20,
-        AppTokens.space20,
-        AppTokens.space20,
-        AppTokens.space20,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppStrings.dashboardHeroTitle,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
-                  ),
-                  textAlign: TextAlign.start,
-                ),
-                const SizedBox(height: AppTokens.space8),
-                Text(
-                  AppStrings.dashboardHeroSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppTokens.textSecondary,
-                    height: 1.45,
-                  ),
-                  textAlign: TextAlign.start,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppTokens.space16),
-          const DashboardIconTile(
-            icon: Icons.calendar_month_outlined,
-            accent: DashboardAccent.copper,
-            size: 64,
-            iconSize: 30,
-            prominent: true,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -214,7 +154,9 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final valueStyle =
-        (metric.money ? theme.textTheme.titleLarge : theme.textTheme.headlineSmall)
+        (metric.money
+                ? theme.textTheme.titleLarge
+                : theme.textTheme.headlineSmall)
             ?.copyWith(
               fontSize: metric.money ? 20 : 28,
               fontWeight: FontWeight.w600,
@@ -344,9 +286,7 @@ class _MessageResultsPanel extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppTokens.bg.withValues(alpha: 0.30),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppTokens.line.withValues(alpha: 0.72),
-              ),
+              border: Border.all(color: AppTokens.line.withValues(alpha: 0.72)),
             ),
             child: Column(
               children: [

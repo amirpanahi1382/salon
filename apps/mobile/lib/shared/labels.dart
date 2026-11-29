@@ -342,8 +342,6 @@ class AppStrings {
   static const actualVisitLabel = 'مراجعه واقعی';
   static const overallPerformanceTitle = 'عملکرد کلی';
   static const dashboardWelcome = 'خوش آمدید';
-  static const dashboardHeroTitle = 'امروز در سالن';
-  static const dashboardHeroSubtitle = 'توجه سالن باید به کجا برود؟';
   static const dashboardMonthlyRevenue = 'درآمد ثبت شده سالن در این ماه';
   static const dashboardMessageResultsTitle = 'نتایج ارسال پیام';
   static const dashboardSalonMessages = 'پیام مشتریان سالن';
@@ -353,9 +351,11 @@ class AppStrings {
   static const dashboardTotalTag = 'کل';
   static const dashboardThisMonthTag = 'این ماه';
   static const dashboardAgreedTag = 'توافق شد';
-  static const dashboardFirstActionTitle = 'اولین اقدام امروز';
-  static const dashboardFirstActionBody = 'پیگیری موارد و ادامه روند سالن';
-  static const dashboardFirstActionButton = 'مشاهده پیگیری‌ها';
+  static const dashboardGuideTitle = 'راهنمای برنامه';
+  static const dashboardGuideBody = 'آموزش کدام بخش را می‌خواهید؟';
+  static const dashboardGuideVipButton = 'ارسال پیام VIP';
+  static const dashboardGuideOrdinaryButton = 'ارسال پیام عادی';
+  static const dashboardGuideVipFollowupsButton = 'پیگیری مشتریان VIP';
   static const metricSalonCustomers = 'مشتریان سالن';
   static const metricSalonCustomerSentMessages =
       'پیام مشتریان سالن با ثبت ارسال';

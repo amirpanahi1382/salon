@@ -62,12 +62,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).user;
+    final guide = _GuideCard(
+      onVipTap: () => context.push('/guide/vip'),
+      onOrdinaryTap: () => context.push('/guide/ordinary'),
+      onVipFollowupsTap: () => context.push('/guide/vip-followups'),
+    );
     if (_loading && _performance == null) {
-      return const Scaffold(
+      return Scaffold(
         body: Stack(
           children: [
-            Positioned.fill(child: DashboardBackdrop()),
-            SafeArea(child: LoadingSkeleton(lines: 4)),
+            const Positioned.fill(child: DashboardBackdrop()),
+            SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(AppTokens.space16),
+                children: [
+                  guide,
+                  const SizedBox(height: AppTokens.space16),
+                  const LoadingSkeleton(lines: 4),
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -78,7 +92,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           children: [
             const Positioned.fill(child: DashboardBackdrop()),
             SafeArea(
-              child: ErrorView(message: friendlyError(_error!), onRetry: _load),
+              child: ListView(
+                padding: const EdgeInsets.all(AppTokens.space16),
+                children: [
+                  guide,
+                  const SizedBox(height: AppTokens.space16),
+                  ErrorView(message: friendlyError(_error!), onRetry: _load),
+                ],
+              ),
             ),
           ],
         ),
@@ -118,16 +139,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           child: const Text('به‌روزرسانی نشد · تلاش دوباره'),
                         ),
                       const SizedBox(height: AppTokens.space20),
+                      guide,
+                      const SizedBox(height: AppTokens.space16),
                       OverallPerformanceCard(
                         performance: performance,
                         onSalonMessageResultsTap: () =>
                             context.push(FollowUpsTab.customers.route),
                         onVipMessageResultsTap: () =>
                             context.push(FollowUpsTab.vip.route),
-                      ),
-                      const SizedBox(height: AppTokens.space16),
-                      _FirstActionCard(
-                        onTap: () => context.push(FollowUpsTab.defaultRoute),
                       ),
                       if (isStaff) ...[
                         const SizedBox(height: AppTokens.space16),
@@ -215,17 +234,24 @@ class _DashboardHeader extends StatelessWidget {
   }
 }
 
-class _FirstActionCard extends StatelessWidget {
-  const _FirstActionCard({required this.onTap});
+class _GuideCard extends StatelessWidget {
+  const _GuideCard({
+    required this.onVipTap,
+    required this.onOrdinaryTap,
+    required this.onVipFollowupsTap,
+  });
 
-  final VoidCallback onTap;
+  final VoidCallback onVipTap;
+  final VoidCallback onOrdinaryTap;
+  final VoidCallback onVipFollowupsTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DashboardGlassPanel(
       accent: DashboardAccent.copper,
-      padding: const EdgeInsets.all(AppTokens.space16),
+      prominent: true,
+      padding: const EdgeInsets.all(AppTokens.space20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -238,15 +264,15 @@ class _FirstActionCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      AppStrings.dashboardFirstActionTitle,
+                      AppStrings.dashboardGuideTitle,
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: AppTokens.space4),
                     Text(
-                      AppStrings.dashboardFirstActionBody,
+                      AppStrings.dashboardGuideBody,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppTokens.textSecondary,
                         height: 1.5,
@@ -257,7 +283,7 @@ class _FirstActionCard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               const DashboardIconTile(
-                icon: Icons.fact_check_outlined,
+                icon: Icons.auto_stories_outlined,
                 accent: DashboardAccent.copper,
                 size: 58,
                 iconSize: 27,
@@ -266,12 +292,25 @@ class _FirstActionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _CopperButton(
-              label: AppStrings.dashboardFirstActionButton,
-              onTap: onTap,
-            ),
+          _GuideChoice(
+            key: const Key('dashboard-guide-vip'),
+            label: AppStrings.dashboardGuideVipButton,
+            icon: Icons.workspace_premium_outlined,
+            onTap: onVipTap,
+          ),
+          const SizedBox(height: AppTokens.space8),
+          _GuideChoice(
+            key: const Key('dashboard-guide-ordinary'),
+            label: AppStrings.dashboardGuideOrdinaryButton,
+            icon: Icons.mail_outline_rounded,
+            onTap: onOrdinaryTap,
+          ),
+          const SizedBox(height: AppTokens.space8),
+          _GuideChoice(
+            key: const Key('dashboard-guide-vip-followups'),
+            label: AppStrings.dashboardGuideVipFollowupsButton,
+            icon: Icons.event_available_outlined,
+            onTap: onVipFollowupsTap,
           ),
         ],
       ),
@@ -279,69 +318,53 @@ class _FirstActionCard extends StatelessWidget {
   }
 }
 
-class _CopperButton extends StatelessWidget {
-  const _CopperButton({required this.label, required this.onTap});
+class _GuideChoice extends StatelessWidget {
+  const _GuideChoice({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
 
   final String label;
+  final IconData icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(999);
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    final radius = BorderRadius.circular(AppTokens.radiusMd);
+    return Material(
+      color: AppTokens.surface.withValues(alpha: 0.72),
+      shape: RoundedRectangleBorder(
         borderRadius: radius,
-        gradient: const LinearGradient(
-          begin: Alignment.centerRight,
-          end: Alignment.centerLeft,
-          colors: [AppTokens.accent, AppTokens.accentDeep],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTokens.accent.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        side: const BorderSide(color: AppTokens.line),
       ),
-      child: ClipRRect(
+      child: InkWell(
+        onTap: onTap,
         borderRadius: radius,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppTokens.buttonHeight,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space20,
-                  vertical: AppTokens.space12,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: AppTokens.onAccent,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppTokens.space8),
-                    const Icon(
-                      Icons.chevron_left_rounded,
-                      color: AppTokens.onAccent,
-                      size: 20,
-                    ),
-                  ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space12,
+            vertical: AppTokens.space12,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: AppTokens.accent, size: 23),
+              const SizedBox(width: AppTokens.space12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
+              const Icon(
+                Icons.chevron_left_rounded,
+                color: AppTokens.textSecondary,
+              ),
+            ],
           ),
         ),
       ),

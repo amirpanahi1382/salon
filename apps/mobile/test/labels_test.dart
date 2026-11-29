@@ -186,7 +186,9 @@ void main() {
     expect(AppStrings.dashboardWelcome, 'خوش آمدید');
     expect(AppStrings.metricAgreedReturns, 'وقت توافق‌شده');
     expect(AppStrings.metricMessageAssociatedReturns, 'مشتری برگشتی توسط پیام');
-    expect(AppStrings.dashboardFirstActionButton, 'مشاهده پیگیری‌ها');
+    expect(AppStrings.dashboardGuideVipButton, 'ارسال پیام VIP');
+    expect(AppStrings.dashboardGuideOrdinaryButton, 'ارسال پیام عادی');
+    expect(AppStrings.dashboardGuideVipFollowupsButton, 'پیگیری مشتریان VIP');
     expect(AppStrings.dashboardRequestedTag(100), 'از ۱۰۰ درخواست');
   });
 
