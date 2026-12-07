@@ -181,6 +181,20 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.customers),
+        leading: selecting
+            ? IconButton(
+                tooltip: 'بازگشت',
+                icon: const BackButtonIcon(),
+                onPressed: () {
+                  ref.read(manualOutreachSelectionProvider.notifier).cancelPendingSelection();
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/opportunities');
+                  }
+                },
+              )
+            : null,
       ),
       bottomNavigationBar: selecting
           ? Material(
