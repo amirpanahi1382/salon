@@ -895,11 +895,11 @@ export class ListActiveVipListsUseCase {
     if (!regionCode || !isVipRegionCode(regionCode)) {
       throw new ValidationError('regionCode must be a canonical VIP region');
     }
-    if (packageGroup !== undefined && !VIP_ALLOWED_REQUEST_COUNTS.includes(packageGroup as 30 | 50 | 100)) {
-      throw new ValidationError('packageGroup must be 30, 50, or 100');
+    if (packageGroup !== undefined && !VIP_ALLOWED_REQUEST_COUNTS.includes(packageGroup as 100)) {
+      throw new ValidationError('packageGroup must be 100');
     }
     const now = new Date();
-    const items = await this.vip.listActiveListsByRegion(regionCode, principal.tenantId, now, packageGroup);
+    const items = await this.vip.listActiveListsByRegion(regionCode, principal.tenantId, now);
     return {
       items: items.map((row) => ({
         id: row.id,

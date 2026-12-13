@@ -6,9 +6,9 @@ import {
 import { formatMoneyString, parseMoneyString } from './money.js';
 import { ValidationError } from './errors.js';
 
-export const VIP_ALLOWED_REQUEST_COUNTS = [30, 50, 100] as const;
+export const VIP_ALLOWED_REQUEST_COUNTS = [100] as const;
 export type VipAllowedRequestCount = (typeof VIP_ALLOWED_REQUEST_COUNTS)[number];
-export type VipPackageGroup = VipAllowedRequestCount;
+export type VipPackageGroup = 30 | 50 | 100;
 
 /**
  * Package group for browsing. Not the recipient quantity.
@@ -87,7 +87,7 @@ export const VIP_LIST_MAX_CONTACTS = 100;
 /** Temporary product limit for easier testing. Rolling window, not a calendar week. */
 export const VIP_QUOTA_MAX = 500;
 /** Distinct salons that may occupy one list reservation round. */
-export const VIP_LIST_ROUND_SLOT_CAPACITY = 5;
+export const VIP_LIST_ROUND_SLOT_CAPACITY = 3;
 export const VIP_QUOTA_WINDOW_DAYS = 7;
 export const VIP_QUOTA_EXCEEDED_MESSAGE = 'VIP rolling-window quota would be exceeded';
 /** The salon must finish or let this draft expire before starting another. */

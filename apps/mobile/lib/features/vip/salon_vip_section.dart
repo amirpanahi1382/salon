@@ -272,11 +272,11 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
     if (group == null || selectedList == null || capability.remainingQuota <= 0) {
       return null;
     }
-    if (selectedList.resolvedPackageGroup != group || selectedList.sendableCount <= 0) {
+    if (group != 100 || selectedList.sendableCount <= 0) {
       return null;
     }
     final usable = selectedList.sendableCount;
-    return usable < capability.remainingQuota ? usable : capability.remainingQuota;
+    return [usable, capability.remainingQuota, 100].reduce((a, b) => a < b ? a : b);
   }
 
   bool _selectionAllowed(
@@ -292,7 +292,7 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
 
   Future<void> _submit() async {
     final capability = _capability;
-    final count = ref.read(vipSelectedCountProvider);
+    const count = 100;
     final listId = _listId;
     VipTargetList? selectedList;
     for (final list in _lists) {
@@ -302,14 +302,13 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
       }
     }
     final sizes = capability == null || capability.allowedRequestCounts.isEmpty
-        ? const [30, 50, 100]
+        ? const [100]
         : capability.allowedRequestCounts;
     final planned = capability == null
         ? null
         : _plannedQuantity(capability, count, selectedList);
     final parse = _discountParse;
     if (capability == null ||
-        count == null ||
         listId == null ||
         planned == null ||
         _geo.text.trim().isEmpty ||
@@ -547,7 +546,7 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
       );
     }
     final sizes = capability.allowedRequestCounts.isEmpty
-        ? const [30, 50, 100]
+        ? const [100]
         : capability.allowedRequestCounts;
     if (capability.remainingQuota <= 0) {
       final message = AppStrings.vipQuotaExhausted;
@@ -561,7 +560,7 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
         ),
       );
     }
-    final count = ref.watch(vipSelectedCountProvider);
+    const count = 100;
     VipTargetList? selectedList;
     for (final list in _lists) {
       if (list.id == _listId) {
@@ -569,9 +568,7 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
         break;
       }
     }
-    final visibleLists = _lists.where((list) {
-      return count == null || list.resolvedPackageGroup == count;
-    }).toList();
+    final visibleLists = _lists;
     final planned = _plannedQuantity(capability, count, selectedList);
     final region = _selectedRegion;
 
@@ -587,18 +584,7 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
           VipQuotaCard(remaining: capability.remainingQuota),
           const SizedBox(height: AppTokens.space16),
           const SectionHeader(AppStrings.vipDesiredRegion),
-          VipRequestSizeSelector(
-            sizes: sizes,
-            selected: count,
-            remainingQuota: capability.remainingQuota,
-            enabled: !_busy,
-            onSelected: (value) {
-              ref.read(vipSelectedCountProvider.notifier).setValue(value);
-              if (selectedList != null && selectedList.resolvedPackageGroup != value) {
-                setState(() => _listId = null);
-              }
-            },
-          ),
+          const Text('هر درخواست تا ۱۰۰ مخاطب'),
           const SizedBox(height: AppTokens.space12),
           VipRegionPickerTile(
             label: region == null
@@ -639,10 +625,6 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
                         ? null
                         : () {
                             setState(() => _listId = list.id);
-                            final group = list.resolvedPackageGroup;
-                            if (group != null) {
-                              ref.read(vipSelectedCountProvider.notifier).setValue(group);
-                            }
                           },
                     padding: const EdgeInsets.all(AppTokens.space12),
                     child: Column(

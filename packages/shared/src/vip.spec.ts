@@ -23,9 +23,9 @@ import {
 } from './vip';
 
 describe('VIP shared rules', () => {
-  it('keeps 30, 50, and 100 as package groups', () => {
-    expect(isVipAllowedRequestCount(30)).toBe(true);
-    expect(isVipAllowedRequestCount(50)).toBe(true);
+  it('accepts only 100 for new requests while retaining legacy browse groups', () => {
+    expect(isVipAllowedRequestCount(30)).toBe(false);
+    expect(isVipAllowedRequestCount(50)).toBe(false);
     expect(isVipAllowedRequestCount(100)).toBe(true);
     expect(isVipAllowedRequestCount(101)).toBe(false);
     expect(isVipAllowedRequestCount(0)).toBe(false);
@@ -44,7 +44,7 @@ describe('VIP shared rules', () => {
 
   it('keeps the rolling seven-day quota and one-draft rule as shared policy', () => {
     expect(VIP_QUOTA_MAX).toBe(500);
-    expect(VIP_LIST_ROUND_SLOT_CAPACITY).toBe(5);
+    expect(VIP_LIST_ROUND_SLOT_CAPACITY).toBe(3);
     expect(VIP_QUOTA_WINDOW_DAYS).toBe(7);
     expect(VIP_IN_PROGRESS_STATUSES).toEqual([
       'SUBMITTED',

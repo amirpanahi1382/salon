@@ -10,7 +10,6 @@ import 'package:salon_mobile/core/networking/repositories.dart';
 import 'package:salon_mobile/core/state/providers.dart';
 import 'package:salon_mobile/core/storage/session_store.dart';
 import 'package:salon_mobile/features/vip/salon_vip_section.dart';
-import 'package:salon_mobile/features/vip/vip_request_form_widgets.dart';
 import 'package:salon_mobile/shared/labels.dart';
 import 'package:salon_mobile/shared/models/models.dart';
 
@@ -176,12 +175,6 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-Finder vipSize(int value) => find.byKey(Key('vip-request-size-$value'));
-
-VipRequestSizeChip sizeChip(WidgetTester tester, int value) {
-  return tester.widget<VipRequestSizeChip>(vipSize(value));
-}
-
 Future<void> _chooseRegion01(WidgetTester tester) async {
   await tester.tap(find.text(AppStrings.vipSelectRegion));
   await tester.pumpAndSettle();
@@ -236,7 +229,6 @@ void main() {
     expect(repo.listRequests, ['01', '02']);
     expect(find.text('VIP-02-01'), findsOneWidget);
     expect(find.text('VIP-02-02'), findsOneWidget);
-    expect(find.text('VIP-01-08'), findsNothing);
   });
 
   testWidgets('regions 11 and 14 show a truthful empty state', (tester) async {
@@ -260,7 +252,7 @@ void main() {
     expect(find.text(AppStrings.vipNoActiveListsInRegion), findsWidgets);
   });
 
-  testWidgets('a 65-contact list does not allow requesting 100', (tester) async {
+  testWidgets('a 65-contact list remains selectable', (tester) async {
     final repo = _FakeVipRepository(
       regionItems: _regions(),
       listsByCode: {
@@ -274,15 +266,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('01 — '));
     await tester.pumpAndSettle();
-    await tester.tap(vipSize(100));
-    await tester.pumpAndSettle();
-    expect(find.text('VIP-01-08'), findsNothing);
-    await tester.tap(vipSize(50));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('VIP-01-08'));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.vipSummaryRecipientCount(65)), findsWidgets);
-    expect(sizeChip(tester, 100).onSelected, isNotNull);
   });
 
   testWidgets('a 52-contact group 50 list plans the quota cap', (tester) async {
@@ -302,11 +288,8 @@ void main() {
     );
     await _pump(tester, repo);
     await _chooseRegion01(tester);
-    await tester.tap(vipSize(50));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('VIP-01-52'));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.vipSummaryRecipientCount(50)), findsWidgets);
     expect(find.text(AppStrings.vipSummaryRecipientCount(20)), findsWidgets);
     expect(find.text(AppStrings.vipSummaryActualRecipients), findsOneWidget);
   });
@@ -326,8 +309,6 @@ void main() {
     );
     await _pump(tester, repo);
     await _chooseRegion01(tester);
-    await tester.tap(vipSize(100));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('VIP-01-01'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(AppStrings.sendMessageAction));
@@ -374,8 +355,6 @@ void main() {
     await tester.tap(find.text(AppStrings.vipSelectRegion));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('01 — '));
-    await tester.pumpAndSettle();
-    await tester.tap(vipSize(100));
     await tester.pumpAndSettle();
     await tester.tap(find.text('VIP-01-01'));
     await tester.pumpAndSettle();
@@ -444,7 +423,7 @@ void main() {
     expect(find.textContaining('AWAITING_SAMPLE_WORK'), findsNothing);
   });
 
-  testWidgets('package groups stay selectable when quota is below the group', (tester) async {
+  testWidgets('request form stays available when quota is below 100', (tester) async {
     final repo = _FakeVipRepository(
       regionItems: _regions(),
       capabilityValue: const VipCapability(
@@ -455,9 +434,7 @@ void main() {
       ),
     );
     await _pump(tester, repo);
-    expect(sizeChip(tester, 30).onSelected, isNotNull);
-    expect(sizeChip(tester, 50).onSelected, isNotNull);
-    expect(sizeChip(tester, 100).onSelected, isNotNull);
+    expect(find.text('هر درخواست تا ۱۰۰ مخاطب'), findsOneWidget);
   });
 
   testWidgets('an older capability response cannot replace a newer one', (tester) async {
@@ -530,7 +507,7 @@ void main() {
     await _pump(tester, repo);
     expect(find.text(AppStrings.vipQuotaBelowMinimum(20)), findsNothing);
     expect(find.text(AppStrings.vipQuotaExhausted), findsNothing);
-    expect(find.byType(VipRequestSizeChip), findsWidgets);
+    expect(find.text('هر درخواست تا ۱۰۰ مخاطب'), findsOneWidget);
   });
 
   testWidgets('history statuses use Persian labels', (tester) async {
@@ -609,8 +586,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('01 — '));
     await tester.pumpAndSettle();
-    await tester.tap(vipSize(100));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('VIP-01-01'));
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, AppStrings.sendMessageAction)).onPressed, isNotNull);
@@ -622,7 +597,6 @@ void main() {
     await refresh;
     await tester.pumpAndSettle();
     expect(calls, 2);
-    expect(sizeChip(tester, 100).onSelected, isNotNull);
     expect(find.text(AppStrings.vipSummaryRecipientCount(40)), findsWidgets);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, AppStrings.sendMessageAction)).onPressed, isNotNull);
     expect(calls, 2);
@@ -709,8 +683,6 @@ void main() {
     await _pump(tester, repo);
     expect(find.text(AppStrings.vipSummaryUnset), findsWidgets);
     await _chooseRegion01(tester);
-    await tester.tap(vipSize(100));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('VIP-01-01'));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.vipSummaryRecipientCount(100)), findsWidgets);
