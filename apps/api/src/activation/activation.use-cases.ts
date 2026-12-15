@@ -85,18 +85,16 @@ export class GetActivationStatusUseCase {
     if (!salon) {
       throw new NotFoundError();
     }
-    const receipts = await this.prisma.client.activationReceipt.findMany({
-      where: { salonId: principal.tenantId, userId: principal.userId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    const ownerReceipts = { salonId: principal.tenantId, userId: principal.userId };
+    const newestFirst = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+    const open = await this.prisma.client.activationReceipt.findFirst({
+      where: { ...ownerReceipts, phase: 'UNDER_REVIEW' },
+      orderBy: newestFirst,
       select: {
         id: true,
-        agreementAcceptanceId: true,
-        phase: true,
-        rejectionReason: true,
         submittedAt: true,
       },
     });
-    const open = receipts.find((row) => row.phase === 'UNDER_REVIEW');
     if (open) {
       return {
         phase: 'UNDER_REVIEW' as const,
@@ -108,7 +106,11 @@ export class GetActivationStatusUseCase {
       };
     }
     if (!this.config.values.MANUAL_TRANSFER_ENABLED) {
-      const rejected = receipts.find((row) => row.phase === 'REJECTED');
+      const rejected = await this.prisma.client.activationReceipt.findFirst({
+        where: { ...ownerReceipts, phase: 'REJECTED' },
+        orderBy: newestFirst,
+        select: { rejectionReason: true },
+      });
       return {
         phase: 'PAYMENT_UNAVAILABLE' as const,
         receiptReady: false,
@@ -119,9 +121,18 @@ export class GetActivationStatusUseCase {
       };
     }
     const acceptance = await loadPayableAcceptance(this.prisma, principal);
-    const scoped = receipts.filter((row) => row.agreementAcceptanceId === acceptance.id);
-    const stored = scoped.find((row) => row.phase === 'STORED');
-    const rejected = scoped.find((row) => row.phase === 'REJECTED');
+    const [stored, rejected] = await Promise.all([
+      this.prisma.client.activationReceipt.findFirst({
+        where: { ...ownerReceipts, agreementAcceptanceId: acceptance.id, phase: 'STORED' },
+        orderBy: newestFirst,
+        select: { id: true },
+      }),
+      this.prisma.client.activationReceipt.findFirst({
+        where: { ...ownerReceipts, agreementAcceptanceId: acceptance.id, phase: 'REJECTED' },
+        orderBy: newestFirst,
+        select: { rejectionReason: true },
+      }),
+    ]);
     return {
       phase: 'AWAITING_RECEIPT' as const,
       receiptReady: Boolean(stored),

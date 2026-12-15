@@ -180,6 +180,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen>
       _sent = 0;
       _total = picked.bytes.length;
       _receiptId = null;
+      _submitKey = null;
     });
     try {
       final stored = await ref.read(activationRepositoryProvider).upload(
@@ -227,12 +228,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen>
             receiptId: receiptId,
             idempotencyKey: key,
           );
-      _submitKey = null;
       if (!mounted) return;
       final status = await ref.read(activationRepositoryProvider).status();
       if (!mounted) return;
       setState(() {
         _status = status;
+        _submitKey = null;
         _submitting = false;
         _preview = null;
         _receiptId = null;
@@ -386,7 +387,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen>
               Text(_message(_error!), key: const Key('payment-error')),
               TextButton(
                 key: const Key('payment-retry'),
-                onPressed: _uploading ? null : _upload,
+                onPressed: _uploading || _submitting ? null : (canSubmit ? _submit : _upload),
                 child: const Text('تلاش دوباره'),
               ),
             ],

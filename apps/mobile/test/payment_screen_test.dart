@@ -39,9 +39,11 @@ class _FakeActivation extends ActivationRepository {
 
   ActivationStatus current;
   Object? uploadError;
+  Object? submitError;
   int uploads = 0;
   int submits = 0;
   final keys = <String>[];
+  final submittedReceiptIds = <String>[];
   final progress = <int>[];
   Completer<void>? holdSubmit;
 
@@ -65,17 +67,21 @@ class _FakeActivation extends ActivationRepository {
     current = ActivationStatus(
       phase: 'AWAITING_RECEIPT',
       receiptReady: true,
-      receiptId: 'receipt-1',
+      receiptId: 'receipt-$uploads',
       rejectionReason: current.rejectionReason,
       instructions: current.instructions,
     );
-    return const StoredReceipt(receiptId: 'receipt-1', phase: 'STORED');
+    return StoredReceipt(receiptId: 'receipt-$uploads', phase: 'STORED');
   }
 
   @override
   Future<void> submit({required String receiptId, required String idempotencyKey}) async {
     submits += 1;
     keys.add(idempotencyKey);
+    submittedReceiptIds.add(receiptId);
+    if (submitError != null) {
+      throw submitError!;
+    }
     final hold = holdSubmit;
     if (hold != null) {
       await hold.future;
@@ -185,6 +191,41 @@ void main() {
     expect(find.byKey(const Key('payment-waiting')), findsOneWidget);
     expect(find.text(paymentWaitingText), findsOneWidget);
     expect(fake.keys, hasLength(1));
+  });
+
+  testWidgets('retries a failed submit with the same key and uses a new key for a new receipt', (tester) async {
+    final fake = _FakeActivation(
+      ActivationStatus(
+        phase: 'AWAITING_RECEIPT',
+        receiptReady: true,
+        receiptId: 'receipt-old',
+        instructions: _instructions(),
+      ),
+    );
+    final bytes = Uint8List.fromList(base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    ));
+    await _pump(tester, fake, pickImage: () async => (bytes: bytes, name: 'receipt.jpg'));
+
+    fake.submitError = const NetworkException();
+    await tester.tap(find.byKey(const Key('receipt-submit')));
+    await tester.pump();
+    expect(find.byKey(const Key('payment-error')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('payment-retry')));
+    await tester.pump();
+    expect(fake.submittedReceiptIds, ['receipt-old', 'receipt-old']);
+    expect(fake.keys[1], fake.keys[0]);
+    expect(fake.uploads, 0);
+
+    await tester.tap(find.byKey(const Key('receipt-picker')));
+    await tester.pump();
+    await tester.pump();
+    fake.submitError = null;
+    await tester.tap(find.byKey(const Key('receipt-submit')));
+    await tester.pump();
+    await tester.pump();
+    expect(fake.submittedReceiptIds.last, 'receipt-1');
+    expect(fake.keys.last, isNot(fake.keys.first));
   });
 
   testWidgets('restores the waiting screen and exchanges a product session after approval', (tester) async {
