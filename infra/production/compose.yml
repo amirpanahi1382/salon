@@ -1,0 +1,124 @@
+name: ${DEPLOY_PROJECT:?Set DEPLOY_PROJECT}
+x-runtime: &runtime
+  image: salon-runtime:${APP_REVISION:?Set APP_REVISION}
+  build:
+    context: ../..
+    dockerfile: infra/production/Dockerfile
+    args:
+      APP_REVISION: ${APP_REVISION}
+  init: true
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  stop_grace_period: 60s
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: '3'}
+  networks: [private]
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: salon_operator
+      POSTGRES_DB: ${DATABASE_NAME:?Set DATABASE_NAME}
+      POSTGRES_PASSWORD_FILE: /run/secrets/operator_password
+      DATABASE_COMMENT: ${DATABASE_COMMENT:?Set DATABASE_COMMENT}
+    secrets: [operator_password, app_password, migrator_password]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init-postgres.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U salon_operator -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 20
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address :9001
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/minio_root_user
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
+    secrets: [minio_root_user, minio_root_password]
+    volumes: [objects:/data]
+    networks: [private]
+  storage-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    profiles: [setup]
+    depends_on: [minio]
+    secrets: [minio_root_user, minio_root_password, minio_app_user, minio_app_password]
+    volumes: [./init-storage.sh:/init-storage.sh:ro]
+    environment:
+      MINIO_BUCKET: ${MINIO_BUCKET:?Set MINIO_BUCKET}
+    entrypoint: [sh, /init-storage.sh]
+    networks: [private]
+  migrate:
+    <<: *runtime
+    profiles: [setup]
+    restart: 'no'
+    command: [migrate]
+    secrets:
+      - source: migrate_runtime
+        target: runtime
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *runtime
+    command: [api]
+    secrets:
+      - source: api_runtime
+        target: runtime
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  maintenance:
+    <<: *runtime
+    command: [maintenance]
+    secrets:
+      - source: maintenance_runtime
+        target: runtime
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      DATABASE_CONNECTION_LIMIT: '2'
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN}
+    ports: ['${PUBLIC_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80', '${PUBLIC_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443']
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data, caddy_config:/config]
+    depends_on:
+      api: {condition: service_healthy}
+    networks:
+      private:
+        ipv4_address: ${PROXY_ADDRESS:-172.30.0.10}
+networks:
+  private:
+    ipam:
+      config:
+        - subnet: ${NETWORK_SUBNET:-172.30.0.0/24}
+volumes:
+  postgres:
+  objects:
+  caddy_data:
+  caddy_config:
+secrets:
+  operator_password: {file: '${SECRETS_DIR:?Set SECRETS_DIR}/operator_password'}
+  app_password: {file: '${SECRETS_DIR}/app_password'}
+  migrator_password: {file: '${SECRETS_DIR}/migrator_password'}
+  api_runtime: {file: '${SECRETS_DIR}/api.json'}
+  maintenance_runtime: {file: '${SECRETS_DIR}/maintenance.json'}
+  migrate_runtime: {file: '${SECRETS_DIR}/migrate.json'}
+  minio_root_user: {file: '${SECRETS_DIR}/minio_root_user'}
+  minio_root_password: {file: '${SECRETS_DIR}/minio_root_password'}
+  minio_app_user: {file: '${SECRETS_DIR}/minio_app_user'}
+  minio_app_password: {file: '${SECRETS_DIR}/minio_app_password'}

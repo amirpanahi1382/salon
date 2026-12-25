@@ -13,10 +13,25 @@ class ApiConfig {
 
   factory ApiConfig.fromEnvironment() {
     const fromDefine = String.fromEnvironment('API_BASE_URL');
+    validateReleaseUrl(fromDefine, release: kReleaseMode);
     if (fromDefine.isNotEmpty) {
       return ApiConfig(baseUrl: _normalize(fromDefine));
     }
     return ApiConfig(baseUrl: _normalize(defaultDevelopmentUrl()));
+  }
+
+  static void validateReleaseUrl(String value, {required bool release}) {
+    if (!release) return;
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        ['localhost', '127.0.0.1', '10.0.2.2', '::1'].contains(uri.host) ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      throw StateError('Release requires an explicit HTTPS API URL');
+    }
   }
 
   static String defaultDevelopmentUrl() {

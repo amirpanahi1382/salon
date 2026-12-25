@@ -1,12 +1,41 @@
+import java.util.Base64
+import java.net.URI
+import java.io.File
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val signingPath = System.getenv("SALON_SIGNING_PROPERTIES")
+val signingProperties = Properties()
+if (signingPath != null) {
+    val source = file(signingPath)
+    if (!File(signingPath).isAbsolute || !source.isFile) throw GradleException("Private signing properties must be an existing absolute file")
+    FileInputStream(source).use { signingProperties.load(it) }
+}
+val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+if (releaseRequested) {
+    val defines = (project.findProperty("dart-defines") as? String).orEmpty().split(",")
+        .filter { it.isNotBlank() }.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+    val api = defines.firstOrNull { it.startsWith("API_BASE_URL=") }?.substringAfter("=") ?: ""
+    val uri = try { URI(api) } catch (_: Exception) { null }
+    if (uri == null || uri.scheme != "https" || uri.host.isNullOrBlank() ||
+        uri.host in listOf("localhost", "127.0.0.1", "10.0.2.2", "::1") ||
+        uri.userInfo != null || uri.query != null || uri.fragment != null) {
+        throw GradleException("Release requires an explicit HTTPS API_BASE_URL")
+    }
+}
+if (releaseRequested && listOf("storeFile", "storePassword", "keyAlias", "keyPassword").any { signingProperties.getProperty(it).isNullOrBlank() }) {
+    throw GradleException("Release signing is missing. Set SALON_SIGNING_PROPERTIES to a private properties file.")
+}
+
 android {
     namespace = "com.salon.salon_mobile"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -29,11 +58,19 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (signingPath != null) {
+            create("release") {
+                storeFile = file(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }

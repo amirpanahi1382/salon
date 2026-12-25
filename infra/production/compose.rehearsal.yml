@@ -1,0 +1,4 @@
+services:
+  caddy:
+    volumes:
+      - ./Caddyfile.rehearsal:/etc/caddy/Caddyfile:ro

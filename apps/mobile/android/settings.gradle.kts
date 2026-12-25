@@ -18,13 +18,11 @@ pluginManagement {
         gradlePluginPortal()
     }
 
-    // Flutter 3.47 templates AGP 9.1.0. Google Maven is unreachable here, so
-    // plugin markers resolve from mavenLocal. Plugin subprojects that request
-    // older AGP (e.g. 8.5.2) must use the same cached 9.1.0 artifact.
+    // API 37.0 requires AGP 9.1.1; keep app and plugin projects aligned.
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id.startsWith("com.android.")) {
-                useModule("com.android.tools.build:gradle:9.1.0")
+                useModule("com.android.tools.build:gradle:9.1.1")
             }
         }
     }
@@ -32,7 +30,7 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.1.0" apply false
+    id("com.android.application") version "9.1.1" apply false
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
 }
 
@@ -48,7 +46,7 @@ gradle.beforeProject {
     buildscript.configurations.configureEach {
         resolutionStrategy.eachDependency {
             if (requested.group == "com.android.tools.build" && requested.name == "gradle") {
-                useVersion("9.1.0")
+                useVersion("9.1.1")
             }
         }
     }

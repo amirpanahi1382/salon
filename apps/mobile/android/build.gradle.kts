@@ -21,8 +21,7 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// Flutter's template compileSdk is 36. Some plugins request API 37, which this
-// SDK records as 37.0 and AGP 9 cannot resolve. Pin library modules to 36.
+// Align library compilation with the app without lowering a plugin SDK requirement.
 subprojects {
     pluginManager.withPlugin("com.android.library") {
         val components = extensions.getByName("androidComponents")
@@ -40,7 +39,8 @@ subprojects {
                         dsl.javaClass.methods.first {
                             it.name == "setCompileSdk" && it.parameterCount == 1
                         }
-                    setter.invoke(dsl, 36)
+                    val declared = dsl.javaClass.methods.first { it.name == "getCompileSdk" && it.parameterCount == 0 }.invoke(dsl) as? Int
+                    setter.invoke(dsl, maxOf(declared ?: 0, 37))
                 }
             },
         )

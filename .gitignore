@@ -18,3 +18,8 @@ tmp
 .dart_tool/
 apps/mobile/build/
 .aider*
+
+# Production credentials and release artifacts
+/infra/production/private/
+/infra/production/deploy.env
+/release-artifacts/

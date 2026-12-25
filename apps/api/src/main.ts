@@ -1,3 +1,4 @@
+import { trustedProxy } from './infrastructure/http/trusted-proxy';
 import { NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -16,6 +17,7 @@ async function bootstrap(): Promise<void> {
   // Suppress Nest's own raw bootstrap exception logging until the safe logger is installed.
   const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
   app.useLogger(app.get(PinoLogger));
+  app.getHttpAdapter().getInstance().set('trust proxy', trustedProxy(config));
   app.use(helmet());
   app.enableShutdownHooks();
   bindShutdownSignals(app.get(ShutdownState), config.API_SHUTDOWN_GRACE_MS);
