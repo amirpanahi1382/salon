@@ -555,6 +555,7 @@ class _SalonVipSectionState extends ConsumerState<SalonVipSection> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             EmptyStateView(title: message, body: message),
+            AppButton(label: 'خرید ۵۰۰ اعتبار', onPressed: () => context.push('/vip/purchase/agreement')),
             _historySection(),
           ],
         ),

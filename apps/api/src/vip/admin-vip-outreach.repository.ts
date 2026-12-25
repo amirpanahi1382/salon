@@ -142,7 +142,7 @@ export class AdminVipOutreachRepository {
           COUNT(*) FILTER (WHERE ${EXECUTION_SQL} = 'CANCELLED')::int AS cancelled_count,
           COUNT(*) FILTER (WHERE ${EXECUTION_SQL} = 'GLOBALLY_STOPPED')::int AS globally_stopped_count,
           MAX(COALESCE(d.updated_at, mr.updated_at)) AS message_updated_at
-        FROM vip_request_recipients rec
+        FROM vip_current_request_recipients rec
         LEFT JOIN message_requests mr ON mr.id = rec.message_request_id
         LEFT JOIN message_deliveries d ON d.message_request_id = mr.id
         ${STOP_OUTCOME_JOIN}
@@ -235,7 +235,7 @@ export class AdminVipOutreachRepository {
           COUNT(*) FILTER (WHERE ${LIST_EXECUTION_SQL} = 'GLOBALLY_STOPPED')::int AS globally_stopped_count,
           MAX(COALESCE(d.updated_at, mr.updated_at)) AS message_updated_at
         FROM list_requests r
-        JOIN vip_request_recipients rec ON rec.vip_request_id = r.id
+        JOIN vip_current_request_recipients rec ON rec.vip_request_id = r.id
         LEFT JOIN message_requests mr ON mr.id = rec.message_request_id
         LEFT JOIN message_deliveries d ON d.message_request_id = mr.id
         ${STOP_OUTCOME_JOIN}
@@ -327,7 +327,7 @@ export class AdminVipOutreachRepository {
       FROM vip_requests r
       JOIN salons s ON s.id = r.salon_id
       JOIN vip_target_lists l ON l.id = r.list_id
-      LEFT JOIN vip_request_recipients rec ON rec.vip_request_id = r.id
+      LEFT JOIN vip_current_request_recipients rec ON rec.vip_request_id = r.id
       LEFT JOIN message_requests mr ON mr.id = rec.message_request_id
       LEFT JOIN message_deliveries d ON d.message_request_id = mr.id
       ${STOP_OUTCOME_JOIN}
@@ -377,7 +377,7 @@ export class AdminVipOutreachRepository {
       FROM vip_requests r
       JOIN salons s ON s.id = r.salon_id
       JOIN vip_target_lists l ON l.id = r.list_id
-      LEFT JOIN vip_request_recipients rec ON rec.vip_request_id = r.id
+      LEFT JOIN vip_current_request_recipients rec ON rec.vip_request_id = r.id
       LEFT JOIN message_requests mr ON mr.id = rec.message_request_id
       LEFT JOIN message_deliveries d ON d.message_request_id = mr.id
       ${STOP_OUTCOME_JOIN}
@@ -414,7 +414,7 @@ export class AdminVipOutreachRepository {
           WHERE s.phone_number = rec.phone_number
             AND s.active = true
         ) AS "globalMessageStopActive"
-      FROM vip_request_recipients rec
+      FROM vip_current_request_recipients rec
       LEFT JOIN message_requests mr ON mr.id = rec.message_request_id
       LEFT JOIN message_deliveries d ON d.message_request_id = mr.id
       ${STOP_OUTCOME_JOIN}
@@ -451,6 +451,7 @@ export function toOutreachRequestDto(row: RequestRow) {
     geographicRange: row.geographicRange,
     status: row.status,
     createdAt: row.createdAt.toISOString(),
+    fulfillmentDueAt: row.submittedAt ? new Date(row.submittedAt.getTime() + 30 * 86400000).toISOString() : null,
     submittedAt: row.submittedAt?.toISOString() ?? null,
     sampleWorkCount: row.sampleWorkCount,
     recipientCount: row.recipientCount,

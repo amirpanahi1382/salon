@@ -8,6 +8,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../shared/labels.dart';
+import '../../shared/jalali.dart';
 import '../../shared/models/models.dart';
 import '../vip/vip_progress_card.dart';
 import '../followups/follow_ups_screen.dart';
@@ -479,6 +480,8 @@ class _AdminVipOutreachSalonScreenState
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
                                 Text('${AppStrings.vipListNameLabel}: ${request.listName}'),
+                        Text('تعهد باقی‌مانده: ${toPersianDigits((request.requestedCount > request.sentCount ? request.requestedCount - request.sentCount : 0).toString())} ارسال'),
+                        if (request.fulfillmentDueAt != null) Text('مهلت ارسال: ${formatJalaliDate(request.fulfillmentDueAt!)}'),
                                 const SizedBox(height: 4),
                                 if (request.progress != null)
                                   VipProgressCard(
@@ -671,6 +674,19 @@ class _AdminVipOutreachRequestScreenState
     }
   }
 
+  Future<void> _replaceRecipient(AdminVipOutreachRecipient row) async {
+    if (_busyRecipientId != null) return;
+    setState(() => _busyRecipientId = row.id);
+    try {
+      await ref.read(vipRepositoryProvider).replaceVipRecipient(widget.requestId, row.id);
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error))));
+    } finally {
+      if (mounted) setState(() => _busyRecipientId = null);
+    }
+  }
+
   Future<void> _cancel(AdminVipOutreachRecipient row) async {
     final id = row.messageRequestId;
     if (id == null || _busyRecipientId != null) {
@@ -813,6 +829,8 @@ class _AdminVipOutreachRequestScreenState
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text('${AppStrings.vipListNameLabel}: ${request.listName}'),
+                        Text('تعهد باقی‌مانده: ${toPersianDigits((request.requestedCount > request.sentCount ? request.requestedCount - request.sentCount : 0).toString())} ارسال'),
+                        if (request.fulfillmentDueAt != null) Text('مهلت ارسال: ${formatJalaliDate(request.fulfillmentDueAt!)}'),
                         if (request.progress != null)
                           VipProgressCard(
                             progress: request.progress!,
@@ -869,6 +887,8 @@ class _AdminVipOutreachRequestScreenState
                                   row.executionState,
                                   deliveryMode: row.deliveryMode,
                                 )),
+                                if (['FAILED', 'CANCELLED', 'GLOBALLY_STOPPED'].contains(row.executionState))
+                                  TextButton(onPressed: _busyRecipientId == null ? () => _replaceRecipient(row) : null, child: const Text('جایگزینی مخاطب')),
                                 if (row.globalMessageStopActive)
                                   Text(AppStrings.adminStopActive),
                                 if (RegExp(r'^09\d{9}$').hasMatch(row.phoneNumber) &&

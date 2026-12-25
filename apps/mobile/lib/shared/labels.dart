@@ -617,12 +617,12 @@ class AppStrings {
   static const vipInProgressRequestsTruncated =
       'فقط ۱۰ درخواست جدیدتر در جریان نمایش داده می‌شود.';
   static const vipQuotaExhausted =
-      'سهمیه این هفته ارسال VIP تمام شده است. درخواست جدیدی نمی‌توان ثبت کرد.';
+      'اعتبار VIP کافی نیست.';
   static String vipQuotaBelowMinimum(int remaining) =>
-      'سهمیه باقی‌مانده این هفته ${toPersianDigits(remaining.toString())} نفر است و از حداقل اندازه درخواست کمتر است.';
+      'اعتبار باقی‌مانده ${toPersianDigits(remaining.toString())} نفر است و از حداقل اندازه درخواست کمتر است.';
 
   static String vipRemainingQuota(int remaining) =>
-      'سهمیه باقی‌مانده این هفته: ${toPersianDigits(remaining.toString())}';
+      'اعتبار باقی‌مانده: ${toPersianDigits(remaining.toString())}';
 
   static String sentOfTotal(int sent, int total) =>
       'ارسال ثبت‌شده $sent از $total';

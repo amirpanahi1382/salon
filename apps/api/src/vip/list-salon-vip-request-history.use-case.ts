@@ -182,7 +182,7 @@ export class ListSalonVipRequestHistoryUseCase {
               )
             )
         )::int AS "visitedRecipientCount"
-      FROM vip_request_recipients rec
+      FROM vip_current_request_recipients rec
       INNER JOIN vip_requests request
         ON request.id = rec.vip_request_id
        AND request.salon_id = rec.salon_id

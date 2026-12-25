@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
@@ -250,15 +251,19 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen>
 
   @override
   Widget build(BuildContext context) {
+    final purchaseAppBar = ref.watch(authControllerProvider).user?.sessionScope == 'product' ? AppBar(leading: BackButton(onPressed: () { if (context.canPop()) { context.pop(); } else { context.go('/profile'); } })) : null;
     if (_loading) {
-      return const Scaffold(body: LoadingView());
+      return Scaffold(appBar: purchaseAppBar, body: const LoadingView());
     }
     if (_unpublished) {
       return const AgreementRecordedScreen();
     }
     final status = _status;
     if (status == null) {
-      return Scaffold(body: _ErrorPane(error: _error, onRetry: _load));
+      return Scaffold(appBar: purchaseAppBar, body: _ErrorPane(error: _error, onRetry: _load));
+    }
+    if (status.phase == 'CREDIT_PURCHASED') {
+      return Scaffold(appBar: purchaseAppBar, body: const Center(child: Text('۵۰۰ اعتبار اضافه شد.')));
     }
     if (status.phase == 'UNDER_REVIEW' || status.phase == 'APPROVED') {
       return _WaitingScreen(pulse: _pulse);
@@ -306,10 +311,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen>
     }
     final instructions = status.instructions;
     if (instructions == null) {
-      return Scaffold(body: _ErrorPane(error: _error, onRetry: _load));
+      return Scaffold(appBar: purchaseAppBar, body: _ErrorPane(error: _error, onRetry: _load));
     }
     final canSubmit = status.receiptReady && _receiptId != null && !_uploading && !_submitting;
     return Scaffold(
+      appBar: purchaseAppBar,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppTokens.space24),

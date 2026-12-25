@@ -64,20 +64,20 @@ export class GetActivationStatusUseCase {
   ) {}
 
   async execute(principal: AuthenticatedPrincipal) {
-    if (principal.role !== 'OWNER' || principal.sessionScope !== 'onboarding') {
+    if (principal.role !== 'OWNER') {
       throw new NotFoundError();
     }
-    if (principal.accessState === 'PRODUCT') {
+    if (principal.accessState === 'PRODUCT' && principal.sessionScope === 'onboarding') {
       return { phase: 'APPROVED' as const, receiptReady: false, instructions: null, rejectionReason: null };
     }
-    if (principal.accessState !== 'AWAITING_PAYMENT') {
+    if (!['AWAITING_PAYMENT', 'PRODUCT'].includes(principal.accessState ?? '')) {
       throw new NotFoundError();
     }
     const salon = await this.prisma.client.salon.findFirst({
       where: {
         id: principal.tenantId,
         status: 'ACTIVE',
-        accessState: 'AWAITING_PAYMENT',
+        accessState: { in: ['AWAITING_PAYMENT', 'PRODUCT'] },
         additionalUsersAllowed: false,
       },
       select: { id: true },
@@ -121,6 +121,13 @@ export class GetActivationStatusUseCase {
       };
     }
     const acceptance = await loadPayableAcceptance(this.prisma, principal);
+    if (principal.accessState === 'PRODUCT') {
+      const approved = await this.prisma.client.activationReceipt.findFirst({
+        where: { ...ownerReceipts, agreementAcceptanceId: acceptance.id, phase: 'APPROVED' },
+        orderBy: newestFirst, select: { id: true },
+      });
+      if (approved) return { phase: 'CREDIT_PURCHASED' as const, receiptReady: false, instructions: null, rejectionReason: null };
+    }
     const [stored, rejected] = await Promise.all([
       this.prisma.client.activationReceipt.findFirst({
         where: { ...ownerReceipts, agreementAcceptanceId: acceptance.id, phase: 'STORED' },
@@ -528,7 +535,7 @@ export class ReadOwnerActivationReceiptUseCase {
   ) {}
 
   async execute(principal: AuthenticatedPrincipal, receiptId: string) {
-    if (principal.role !== 'OWNER' || principal.accessState !== 'AWAITING_PAYMENT') {
+    if (principal.role !== 'OWNER' || !['AWAITING_PAYMENT', 'PRODUCT'].includes(principal.accessState ?? '')) {
       throw new NotFoundError();
     }
     const receipt = await this.prisma.client.activationReceipt.findFirst({
@@ -802,12 +809,22 @@ export class DecideActivationReceiptUseCase {
           UPDATE salons
           SET access_state = 'PRODUCT'::"SalonAccessState", updated_at = clock_timestamp()
           WHERE id = ${current.salonId}::uuid
-            AND access_state = 'AWAITING_PAYMENT'::"SalonAccessState"
+            AND access_state IN ('AWAITING_PAYMENT'::"SalonAccessState", 'PRODUCT'::"SalonAccessState")
             AND status = 'ACTIVE'::"SalonStatus"
         `;
         if (activated !== 1) {
           throw new ConflictError('The salon cannot be activated from its current access state');
         }
+        // First paid purchase enables VIP. An explicit admin revocation remains effective.
+        await tx.vipSalonEntitlement.upsert({
+          where: { salonId: current.salonId },
+          create: {
+            id: createId(), salonId: current.salonId,
+            grantedByAdminId: admin.adminId, grantedAt: decidedAt ?? new Date(),
+          },
+          update: {},
+        });
+
       } else {
         const updated = await tx.$executeRaw`
           UPDATE activation_receipts
@@ -866,7 +883,7 @@ export class DecideActivationReceiptUseCase {
       return {
         receiptId,
         phase: decision === 'APPROVE' ? 'APPROVED' as const : 'REJECTED' as const,
-        accessState: decision === 'APPROVE' ? 'PRODUCT' as const : 'AWAITING_PAYMENT' as const,
+        accessState: (await tx.salon.findUniqueOrThrow({ where: { id: current.salonId }, select: { accessState: true } })).accessState,
         replayed: false,
       };
     });
@@ -877,14 +894,14 @@ async function loadPayableAcceptance(
   prisma: PrismaService,
   principal: AuthenticatedPrincipal,
 ): Promise<AcceptanceRow> {
-  if (principal.role !== 'OWNER' || principal.accessState !== 'AWAITING_PAYMENT') {
+  if (principal.role !== 'OWNER' || !['AWAITING_PAYMENT', 'PRODUCT'].includes(principal.accessState ?? '')) {
     throw new NotFoundError();
   }
   const salon = await prisma.client.salon.findFirst({
     where: {
       id: principal.tenantId,
       status: 'ACTIVE',
-      accessState: 'AWAITING_PAYMENT',
+      accessState: { in: ['AWAITING_PAYMENT', 'PRODUCT'] },
       additionalUsersAllowed: false,
     },
     select: { id: true },

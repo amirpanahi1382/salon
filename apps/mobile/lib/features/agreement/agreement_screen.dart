@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -337,7 +338,11 @@ class _AgreementScreenState extends ConsumerState<AgreementScreen> {
       if (!mounted) return;
       _pendingAcceptance = null;
       _acceptRetry = false;
-      ref.read(authControllerProvider.notifier).noteAccessState(result.accessState);
+      if (result.accessState == 'PRODUCT') {
+        context.pushReplacement('/vip/purchase');
+      } else {
+        ref.read(authControllerProvider.notifier).noteAccessState(result.accessState);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {

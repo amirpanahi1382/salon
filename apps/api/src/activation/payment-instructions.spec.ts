@@ -30,7 +30,7 @@ describe('manual transfer instructions', () => {
     })).toBeNull();
     expect(paymentInstructionsForAcceptance({
       amountIrr: '50000000.00',
-      versionKey: 'CONTRACT_V2',
+      versionKey: 'CONTRACT_UNKNOWN',
       acceptanceId: 'acceptance',
       versionId: 'version',
     })).toBeNull();

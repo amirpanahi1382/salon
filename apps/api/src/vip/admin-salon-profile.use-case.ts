@@ -1,3 +1,4 @@
+import { VipRepository } from './vip.repository';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@salon/database';
 import { NotFoundError } from '@salon/shared';
@@ -33,7 +34,7 @@ type ProfileRow = {
 
 @Injectable()
 export class GetAdminSalonProfileUseCase {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly vip: VipRepository) {}
 
   async execute(salonId: string) {
     const asOf = new Date();
@@ -97,7 +98,12 @@ export class GetAdminSalonProfileUseCase {
     if (!row) {
       throw new NotFoundError('Salon not found');
     }
+    const [purchased, used] = await Promise.all([
+      this.vip.purchasedCredits(this.prisma.client, salonId),
+      this.vip.reservedCreditsUsed(this.prisma.client, salonId, asOf),
+    ]);
     return {
+      credits: { purchased, used, remaining: Math.max(0, purchased - used) },
       salonId: row.id,
       salonName: row.name,
       accessState: row.accessState,

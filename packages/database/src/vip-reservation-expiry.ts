@@ -103,7 +103,7 @@ export async function expireStaleVipReservations(
           )
           AND EXISTS (
             SELECT 1
-            FROM vip_request_recipients rec
+            FROM vip_current_request_recipients rec
             LEFT JOIN message_requests mr
               ON mr.id = rec.message_request_id
              AND mr.salon_id = rec.salon_id

@@ -1,3 +1,4 @@
+import { CONTRACT_V2_TEXT } from './CONTRACT_V2';
 import { createHash } from 'node:crypto';
 import { AGREEMENT_VERSION_KEY, CONTRACT_V1_TEXT } from './CONTRACT_V1';
 
@@ -27,17 +28,20 @@ export type DeclaredAgreementFields = {
 };
 
 export type AgreementScopeSnapshot = {
+  fulfillmentStart?: 'REQUEST_SUBMITTED';
+  manualAdminRecordCounts?: boolean;
+  creditsExpire?: boolean;
   currency: 'IRR';
   amountIrr: '50000000.00';
   amountPhrase: typeof AMOUNT_PHRASE;
   countedRecipientObligation: 500;
-  countedRecipientPhrase: typeof RECIPIENT_PHRASE;
+  countedRecipientPhrase: string;
   durationCalendarDays: 30;
   durationPhrase: typeof DURATION_PHRASE;
 };
 
 export type ContractV1Parts = {
-  versionKey: typeof AGREEMENT_VERSION_KEY;
+  versionKey: string;
   templateDigest: string;
   canonicalText: string;
   segments: AgreementSegment[];
@@ -166,4 +170,20 @@ function extractButtonWording(template: string): string {
     throw new Error('CONTRACT_V1 is missing the confirmation button.');
   }
   return line.slice(3, -3);
+}
+
+/** The previous version stays available for historical evidence. */
+export function assertCurrentContractIntact(): ContractV1Parts {
+  const previous = assertContractV1Intact();
+  const digest = sha256Utf8(CONTRACT_V2_TEXT);
+  if (digest !== 'd8815aed8a9eb698844cb40ba5b1181b5018af9814dba1a4c119bb93d0b15d1c') throw new Error('CONTRACT_V2 digest mismatch');
+  return {
+    ...previous,
+    versionKey: 'CONTRACT_V2',
+    templateDigest: digest,
+    canonicalText: CONTRACT_V2_TEXT,
+    segments: segmentContract(CONTRACT_V2_TEXT),
+    scope: { ...previous.scope, countedRecipientPhrase: '۵۰۰ ارسال پیام با اعتبار خریداری‌شده', fulfillmentStart: 'REQUEST_SUBMITTED', manualAdminRecordCounts: true, creditsExpire: false },
+    checkboxWording: extractCheckboxWording(CONTRACT_V2_TEXT),
+  };
 }

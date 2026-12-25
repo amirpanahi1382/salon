@@ -1,3 +1,4 @@
+import { fundVipTestSalon } from './support/fund-vip-test-salon';
 import { randomUUID } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -67,6 +68,7 @@ describeIf('VIP discount offer serving path (audit)', () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     const identity = await prisma.client.$queryRaw<Array<{ name: string; comment: string | null; sysid: string }>>`
       SELECT current_database() AS name,
@@ -116,6 +118,7 @@ describeIf('VIP discount offer serving path (audit)', () => {
       .set('Idempotency-Key', randomUUID())
       .send({ salonId: owner.salonId })
       .expect(201);
+    await fundVipTestSalon(app, owner.salonId, adminToken);
     return owner;
   }
 

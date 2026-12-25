@@ -84,6 +84,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const SizedBox(height: 24),
                   if (user?.role == 'OWNER') ...[
+                    ListTile(leading: const Icon(Icons.add_card), title: const Text('خرید ۵۰۰ اعتبار VIP'), onTap: () => context.push('/vip/purchase/agreement')),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.spa_outlined),

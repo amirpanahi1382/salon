@@ -131,6 +131,8 @@ class _AdminVipSalonProfileScreenState
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: AppTokens.space8),
+                      Text('اعتبار خریداری‌شده: ${toPersianDigits(profile.purchasedCredits.toString())}'),
+                      Text('اعتبار باقی‌مانده: ${toPersianDigits(profile.remainingCredits.toString())}'),
                       Text(AppStrings.adminVipLiveRead),
                       Text(
                         'به‌روز تا ${formatJalaliDateTime(profile.asOf)}',

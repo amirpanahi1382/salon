@@ -303,6 +303,7 @@ export class VipRequestDto {
   reservedUntil!: string;
 
   @ApiProperty({ nullable: true, type: String })
+  fulfillmentDueAt?: string | null;
   submittedAt!: string | null;
 
   @ApiProperty()
@@ -329,16 +330,16 @@ export class VipCapabilityDto {
   @ApiProperty()
   usedQuota!: number;
 
-  @ApiProperty({ description: 'Temporary product rolling-window limit' })
+  @ApiProperty({ description: 'Total purchased VIP send credits' })
   quotaMax!: number;
 
-  @ApiProperty({ description: 'Rolling window in days. Not a calendar week.' })
+  @ApiProperty({ description: 'Zero means purchased credits do not expire' })
   quotaWindowDays!: number;
 
-  @ApiProperty({ description: 'Instant used for the rolling-window calculation' })
+  @ApiProperty({ description: 'Balance evaluation time' })
   quotaEvaluatedAt!: string;
 
-  @ApiProperty({ description: 'Requests created at or after this instant count toward the window' })
+  @ApiProperty({ description: 'Compatibility field. Lifetime balance starts at the Unix epoch' })
   quotaWindowStartsAt!: string;
 
   @ApiProperty({

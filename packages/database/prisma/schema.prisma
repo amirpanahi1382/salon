@@ -777,6 +777,10 @@ model VipRequestRecipient {
   messageText      String         @map("message_text")
   messageRequestId String?        @unique @map("message_request_id") @db.Uuid
   messageRequest   MessageRequest? @relation(fields: [messageRequestId, salonId], references: [id, salonId], onDelete: Restrict, onUpdate: Restrict)
+  /// Forward pointer preserves the original snapshot and execution history.
+  replacedByRecipientId String? @unique @map("replaced_by_recipient_id") @db.Uuid
+  replacedBy VipRequestRecipient? @relation("VipRecipientReplacement", fields: [replacedByRecipientId, vipRequestId, salonId], references: [id, vipRequestId, salonId], onDelete: Restrict, onUpdate: Restrict, map: "vip_recipient_replacement_identity_fkey")
+  replaces VipRequestRecipient[] @relation("VipRecipientReplacement")
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   visitIntentions  VisitIntention[]
   globalStopOutcome MessageGlobalStopOutcome?
@@ -784,6 +788,7 @@ model VipRequestRecipient {
   @@unique([vipRequestId, sortOrder])
   @@unique([id, salonId])
   @@unique([id, vipRequestId])
+  @@unique([id, vipRequestId, salonId], map: "vip_recipient_request_salon_identity_key")
   @@index([vipRequestId, sortOrder, id])
   @@index([salonId])
   @@map("vip_request_recipients")

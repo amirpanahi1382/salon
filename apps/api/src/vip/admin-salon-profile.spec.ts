@@ -51,7 +51,7 @@ describe('admin salon VIP profile counting rules', () => {
         status: 'IN_USE',
         catalogMembership: 'ORIGINAL_TEHRAN',
         regionCode: '03',
-        roundOccupiedCount: 4,
+        roundOccupiedCount: 2,
       }),
     ).toBe(true);
     expect(
@@ -59,7 +59,7 @@ describe('admin salon VIP profile counting rules', () => {
         status: 'IN_USE',
         catalogMembership: 'ORIGINAL_TEHRAN',
         regionCode: '03',
-        roundOccupiedCount: 5,
+        roundOccupiedCount: 3,
       }),
     ).toBe(false);
     expect(

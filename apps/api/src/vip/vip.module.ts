@@ -1,3 +1,4 @@
+import { ReplaceVipRecipientUseCase } from './replace-vip-recipient.use-case';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { ContactPolicyModule } from '../contact-policy/contact-policy.module';
@@ -43,6 +44,7 @@ import {
   imports: [AuthModule, ContactPolicyModule],
   controllers: [AdminVipController, SalonVipController],
   providers: [
+    ReplaceVipRecipientUseCase,
     VipRepository,
     AdminVipOutreachRepository,
     {

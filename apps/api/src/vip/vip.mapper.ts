@@ -108,6 +108,7 @@ export function toVipRequest(row: {
     discountAmount: offer?.amount ?? null,
     status: row.status,
     reservedUntil: row.reservedUntil.toISOString(),
+    fulfillmentDueAt: row.submittedAt ? new Date(row.submittedAt.getTime() + 30 * 86400000).toISOString() : null,
     submittedAt: row.submittedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     sampleWorks: row.sampleWorks.map(toSampleWork),

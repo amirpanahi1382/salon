@@ -1281,6 +1281,10 @@ class VipRepository {
     return AdminVipOutreachSalonPage.fromJson(data);
   }
 
+  Future<void> replaceVipRecipient(String requestId, String recipientId) async {
+    await _api.post('/admin/vip/outreach/requests/$requestId/recipients/$recipientId/replace');
+  }
+
   Future<AdminVipOutreachRequestPage> adminOutreachRequest(
     String requestId, {
     String? cursor,

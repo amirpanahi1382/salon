@@ -157,6 +157,8 @@ Do not expand intelligence into a stored competing source of truth.
 
 ## Documentation map
 
+For VIP purchases, fulfillment, contracts and production rollout, consult [اصول باز پیاده سازی](docs/production-readiness-fa.md). Keep owner decisions, implementation status and open proposals distinct. Update the checklist with evidence when closing an item.
+
 `AGENTS.md` (this file) is **how to work**.
 
 | Need | Read |

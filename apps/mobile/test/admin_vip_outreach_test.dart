@@ -165,6 +165,14 @@ class _FakeVipRepository extends VipRepository {
   final Map<String, Future<ItemPage<AdminVipOutreachFolder>>> queryResponses;
   final List<Future<AdminVipOutreachSalonPage>>? salonScript;
   final List<Future<AdminVipOutreachRequestPage>>? requestScript;
+  final List<String> replacements = [];
+
+  @override
+  Future<void> replaceVipRecipient(String requestId, String recipientId) async {
+    replacements.add('$requestId/$recipientId');
+    recipientsByRequest[requestId] = [const AdminVipOutreachRecipient(id: 'replacement', sortOrder: 101, phoneNumber: '09121111114', executionState: 'QUEUED', messageRequestId: 'replacement-message')];
+  }
+
   final List<String> folderQueries = [];
   final List<String> salonLoads = [];
   int _salonScriptIndex = 0;
@@ -378,6 +386,25 @@ void main() {
     expect(find.textContaining('نام لیست: VIP-02-01'), findsOneWidget);
     expect(find.textContaining('VIP-03-01'), findsNothing);
     expect(find.textContaining(AppStrings.vipNeedsReview), findsWidgets);
+  });
+
+  testWidgets('replacement action reloads the same request after a failed recipient', (tester) async {
+    final repo = _FakeVipRepository(
+      requestsBySalon: {'s1': [_request(id: 'r1', salonId: 's1', pending: 0, status: 'MANUAL_QUEUED')]},
+      recipientsByRequest: {'r1': [const AdminVipOutreachRecipient(id: 'failed', sortOrder: 1, phoneNumber: '09121111113', executionState: 'FAILED', messageRequestId: 'failed-message')]},
+    );
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(overrides: [vipRepositoryProvider.overrideWithValue(repo)], child: const MaterialApp(home: AdminVipOutreachRequestScreen(requestId: 'r1'))));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('جایگزینی مخاطب'));
+    await tester.tap(find.text('جایگزینی مخاطب'));
+    await tester.pumpAndSettle();
+    expect(repo.replacements, ['r1/failed']);
+    expect(find.text('09121111114'), findsOneWidget);
+    expect(find.text('09121111113'), findsNothing);
+    expect(find.text('جایگزینی مخاطب'), findsNothing);
   });
 
   testWidgets('request recipients show execution state and hide empty as queued', (tester) async {

@@ -1,3 +1,4 @@
+import { fundVipTestSalon } from './support/fund-vip-test-salon';
 import { randomUUID } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
@@ -68,7 +69,7 @@ async function vipXlsx(count: number, prefix: string): Promise<Buffer> {
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
+describeIfDb('VIP multiple requests and paid credit (e2e)', () => {
   jest.setTimeout(180_000);
   let app: INestApplication;
   let prisma: PrismaService;
@@ -90,6 +91,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     );
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     const identity = await prisma.client.$queryRaw<Array<{ name: string; comment: string | null }>>`
       SELECT current_database() AS name,
@@ -163,6 +165,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
       .set('Idempotency-Key', `grant-${randomUUID()}`)
       .send({ salonId })
       .expect(201);
+    await fundVipTestSalon(app, salonId, adminToken);
   }
 
   async function readyList(count: number) {
@@ -280,7 +283,6 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
       FROM vip_requests
       WHERE salon_id = ${salonId}::uuid
         AND status <> 'CANCELLED'
-        AND created_at >= NOW() - (${VIP_QUOTA_WINDOW_DAYS} * INTERVAL '1 day')
     `;
     return rows[0]?.total ?? 0;
   }
@@ -323,7 +325,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     expect(capability.body.activeDraft).toBeNull();
     expect(capability.body.usedQuota).toBe(100);
     expect(capability.body.remainingQuota).toBe(400);
-    expect(capability.body.allowedRequestCounts).toEqual([30, 50, 100]);
+    expect(capability.body.allowedRequestCounts).toEqual([100]);
     expect(capability.body.inProgressRequestsHasMore).toBe(false);
     expect(capability.body.inProgressRequests).toEqual([
       expect.objectContaining({
@@ -418,7 +420,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     expect(held.status).toBe('IN_USE');
   });
 
-  it('counts submitted and processing requests and ignores cancelled and expired-window rows', async () => {
+  it('counts submitted and processing requests and ignores cancelled drafts and preserves older submitted credit use', async () => {
     const owner = await createOwner('statuses');
     await grantVip(owner.tenantId);
     const cancelledDraft = await createRequest(owner, await readyList(100), 100);
@@ -473,14 +475,15 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
       where: { id: old.requestId },
       data: { createdAt: new Date(Date.now() - (VIP_QUOTA_WINDOW_DAYS * DAY_MS + 60_000)) },
     });
-    expect(await used(owner.tenantId)).toBe(60);
+    expect(await used(owner.tenantId)).toBe(160);
     const capability = await request(app.getHttpServer())
       .get('/vip/capability')
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(200);
     const evaluated = new Date(capability.body.quotaEvaluatedAt as string).getTime();
     const starts = new Date(capability.body.quotaWindowStartsAt as string).getTime();
-    expect(evaluated - starts).toBe(VIP_QUOTA_WINDOW_DAYS * DAY_MS);
+    expect(starts).toBe(0);
+    expect(capability.body.quotaWindowDays).toBe(0);
     const boundary = await acceptSubmitted(owner, 30);
     const since = new Date(capability.body.quotaWindowStartsAt as string);
     // Window placement only. Submit already produced the SUBMITTED aggregate.
@@ -493,9 +496,8 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
       FROM vip_requests
       WHERE salon_id = ${owner.tenantId}::uuid
         AND status <> 'CANCELLED'
-        AND created_at >= ${since}
     `;
-    expect(included[0]?.total).toBe(90);
+    expect(included[0]?.total).toBe(190);
     await prisma.client.vipRequest.update({
       where: { id: boundary.requestId },
       data: { createdAt: new Date(since.getTime() - 1) },
@@ -505,9 +507,8 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
       FROM vip_requests
       WHERE salon_id = ${owner.tenantId}::uuid
         AND status <> 'CANCELLED'
-        AND created_at >= ${since}
     `;
-    expect(excluded[0]?.total).toBe(60);
+    expect(excluded[0]?.total).toBe(190);
   });
 
   it('accepts a valid combination that reaches 500 and rejects the next request', async () => {
@@ -814,7 +815,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
       const listId = await readyList(contacts);
       const visible = await request(app.getHttpServer())
         .get('/vip/lists')
-        .query({ regionCode: '03', packageGroup: group })
+        .query({ regionCode: '03', packageGroup: 100 })
         .set('Authorization', `Bearer ${owner.token}`)
         .expect(200);
       expect(visible.body.items.map((row: { id: string }) => row.id)).toContain(listId);
@@ -823,8 +824,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
         .get('/vip/lists')
         .query({ regionCode: '03', packageGroup: otherGroup })
         .set('Authorization', `Bearer ${owner.token}`)
-        .expect(200);
-      expect(hidden.body.items.map((row: { id: string }) => row.id)).not.toContain(listId);
+        .expect(400);
     }
 
     const fullList = await readyList(52);
@@ -834,7 +834,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     });
     const grouped = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 50 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(200);
     const row = grouped.body.items.find((item: { id: string }) => item.id === fullList);
@@ -951,13 +951,13 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     expect(held.status).toBe(201);
     const before = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 30 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${second.token}`)
       .expect(200);
     expect(before.body.items.map((item: { id: string }) => item.id)).toContain(shared);
     const ownView = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 30 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${first.token}`)
       .expect(200);
     expect(ownView.body.items.map((item: { id: string }) => item.id)).not.toContain(shared);
@@ -1038,7 +1038,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
 
     const hidden = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 30 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${third.token}`)
       .expect(200);
     expect(hidden.body.items.map((row: { id: string }) => row.id)).not.toContain(listId);
@@ -1094,7 +1094,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     const listId = await readyList(52);
     const preview = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 50 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${owner.token}`)
       .expect(200);
     expect(preview.body.items.find((row: { id: string }) => row.id === listId)).toMatchObject({
@@ -1157,7 +1157,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     const movable = await readyList(52);
     const groupPreview = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 50 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${fresh.token}`)
       .expect(200);
     expect(groupPreview.body.items.map((row: { id: string }) => row.id)).toContain(movable);
@@ -1183,7 +1183,7 @@ describeIfDb('VIP multiple requests and rolling quota (e2e)', () => {
     }
     const moved = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 30 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${fresh.token}`)
       .expect(200);
     const movedRow = moved.body.items.find((row: { id: string }) => row.id === movable);

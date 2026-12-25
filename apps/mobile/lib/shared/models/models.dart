@@ -1185,6 +1185,7 @@ class VipRequest {
   final List<VipSampleWork> sampleWorks;
   final VipRequestProgress? progress;
   final DateTime? createdAt;
+  DateTime? get fulfillmentDueAt => submittedAt?.add(const Duration(days: 30));
   final DateTime? submittedAt;
 
   factory VipRequest.fromJson(Map<String, dynamic> json) {
@@ -1625,6 +1626,8 @@ class ObservedReturn {
 
 class AdminSalonProfile {
   const AdminSalonProfile({
+    this.purchasedCredits = 0,
+    this.remainingCredits = 0,
     required this.salonId,
     required this.salonName,
     required this.accessState,
@@ -1640,6 +1643,8 @@ class AdminSalonProfile {
     required this.ordinaryRecordedSendCount,
   });
 
+  final int purchasedCredits;
+  final int remainingCredits;
   final String salonId;
   final String salonName;
   final String accessState;
@@ -1658,7 +1663,10 @@ class AdminSalonProfile {
     final counts = json['counts'] is Map
         ? asJsonMap(json['counts'])
         : const <String, dynamic>{};
+    final credits = json['credits'] is Map ? asJsonMap(json['credits']) : const <String, dynamic>{};
     return AdminSalonProfile(
+      purchasedCredits: credits['purchased'] as int? ?? 0,
+      remainingCredits: credits['remaining'] as int? ?? 0,
       salonId: json['salonId'] as String,
       salonName: json['salonName'] as String,
       accessState: json['accessState'] as String? ?? '',
@@ -1794,6 +1802,7 @@ class AdminVipOutreachRequest {
   final String? displayTitle;
   final int requestOrdinal;
   final DateTime? createdAt;
+  DateTime? get fulfillmentDueAt => submittedAt?.add(const Duration(days: 30));
   final DateTime? submittedAt;
   final VipRequestProgress? progress;
 

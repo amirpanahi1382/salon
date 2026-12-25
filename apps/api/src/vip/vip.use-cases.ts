@@ -15,9 +15,7 @@ import {
   VIP_MIN_SAMPLE_WORKS,
   VIP_ALLOWED_REQUEST_COUNTS,
   VIP_ONE_ACTIVE_DRAFT_MESSAGE,
-  VIP_QUOTA_MAX,
   VIP_QUOTA_EXCEEDED_MESSAGE,
-  VIP_QUOTA_WINDOW_DAYS,
   createId,
   isUsableCustomerPhone,
   isVipRegionCode,
@@ -803,14 +801,14 @@ export class GetVipCapabilityUseCase {
   async execute(principal: AuthenticatedPrincipal) {
     const entitled = (await this.vip.findActiveEntitlement(principal.tenantId)) != null;
     const evaluatedAt = new Date();
-    const windowStartsAt = this.vip.quotaWindowStart(evaluatedAt);
+    const windowStartsAt = new Date(0);
+    const purchasedCredits = await this.vip.purchasedCredits(this.vip.client, principal.tenantId);
     const snapshot = entitled
       ? await (async () => {
           // Read path. Overdue drafts stay stored; quota and headlines use evaluatedAt.
-          const usedQuota = await this.vip.quotaUsedSince(
+          const usedQuota = await this.vip.reservedCreditsUsed(
             this.vip.client,
             principal.tenantId,
-            windowStartsAt,
             evaluatedAt,
           );
           const activeDraft = await this.vip.findActiveDraft(principal.tenantId);
@@ -851,9 +849,9 @@ export class GetVipCapabilityUseCase {
     return {
       entitled,
       usedQuota: snapshot.usedQuota,
-      remainingQuota: Math.max(0, VIP_QUOTA_MAX - snapshot.usedQuota),
-      quotaMax: VIP_QUOTA_MAX,
-      quotaWindowDays: VIP_QUOTA_WINDOW_DAYS,
+      remainingQuota: Math.max(0, purchasedCredits - snapshot.usedQuota),
+      quotaMax: purchasedCredits,
+      quotaWindowDays: 0,
       quotaEvaluatedAt: evaluatedAt.toISOString(),
       quotaWindowStartsAt: windowStartsAt.toISOString(),
       allowedRequestCounts: [...VIP_ALLOWED_REQUEST_COUNTS],
@@ -973,15 +971,15 @@ export class CreateVipRequestUseCase {
             }
             throw new ConflictError(VIP_ONE_ACTIVE_DRAFT_MESSAGE);
           }
-          const used = await this.vip.quotaUsedSince(
+          const used = await this.vip.reservedCreditsUsed(
             tx,
             principal.tenantId,
-            this.vip.quotaWindowStart(now),
           );
-          const remaining = VIP_QUOTA_MAX - used;
+          const purchasedCredits = await this.vip.purchasedCredits(tx, principal.tenantId);
+          const remaining = purchasedCredits - used;
           const sendable = await this.vip.sendableContactCounts([body.listId], tx);
           const usable = sendable.get(body.listId) ?? 0;
-          const effective = Math.min(usable, Math.max(remaining, 0));
+          const effective = Math.min(100, usable, Math.max(remaining, 0));
           if (usable <= 0) {
             throw new ConflictError('This VIP list has no usable contacts', {
               usableContactCount: 0,
@@ -1709,6 +1707,7 @@ export class ExportVipRequestExcelUseCase {
       where: { id: requestId },
       include: {
         recipients: {
+          where: { replacedByRecipientId: null },
           orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
           include: { globalStopOutcome: { select: { id: true } } },
         },
@@ -1802,6 +1801,7 @@ export class DispatchVipRequestUseCase {
             where: { id: requestId },
             include: {
               recipients: {
+                where: { replacedByRecipientId: null },
                 orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
                 include: { globalStopOutcome: { select: { id: true } } },
               },

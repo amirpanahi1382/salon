@@ -1,3 +1,4 @@
+import { fundVipTestSalon } from './support/fund-vip-test-salon';
 import { randomUUID } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -84,6 +85,7 @@ describeIfDb('VIP outreach (e2e)', () => {
     );
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     const identity = await prisma.client.$queryRaw<
       Array<{ name: string; comment: string | null; sysid: string }>
@@ -196,6 +198,7 @@ describeIfDb('VIP outreach (e2e)', () => {
       .set('Idempotency-Key', `grant-${salonId}-${Date.now()}`)
       .send({ salonId })
       .expect(201);
+    await fundVipTestSalon(app, salonId, adminToken);
   }
 
   async function importList(count: number, prefix?: string) {
@@ -659,7 +662,7 @@ describeIfDb('VIP outreach (e2e)', () => {
     expect(statuses).toEqual([201, 409]);
   });
 
-  it('lets only one salon reserve the same ACTIVE list', async () => {
+  it('admits three salons and rejects the fourth for the same ACTIVE list', async () => {
     const salons = await Promise.all(
       Array.from({ length: 4 }, (_, index) => createOwner(`vip-race-${index}`)),
     );
@@ -681,9 +684,9 @@ describeIfDb('VIP outreach (e2e)', () => {
           .send({ listId, requestedCount: 30, geographicRange: 'سعادت‌آباد' }),
       ),
     );
-    expect(responses.filter((res) => res.status === 201)).toHaveLength(4);
-    expect(responses.filter((res) => res.status === 409)).toHaveLength(0);
-    expect(responses.every((res) => res.status === 201)).toBe(true);
+    expect(responses.filter((res) => res.status === 201).length).toBe(3);
+    expect(responses.filter((res) => res.status === 409).length).toBe(1);
+    expect(responses.every((res) => [201,409].includes(res.status))).toBe(true);
   });
 
   it('replays identical VIP request idempotency keys without duplicating quota', async () => {
@@ -739,7 +742,7 @@ describeIfDb('VIP outreach (e2e)', () => {
       .expect(400);
   });
 
-  it('enforces sequential rolling 7-day quota of 500: 5x100 ok then 30 rejected', async () => {
+  it('enforces 500 purchased credits without a time reset: 5x100 ok then 30 rejected', async () => {
     const salon = await createOwner('vip-quota-seq');
     await grantVip(salon.tenantId);
     const cap = await request(app.getHttpServer())
@@ -747,7 +750,7 @@ describeIfDb('VIP outreach (e2e)', () => {
       .set('Authorization', `Bearer ${salon.token}`)
       .expect(200);
     expect(cap.body.quotaMax).toBe(VIP_QUOTA_MAX);
-    expect(cap.body.quotaWindowDays).toBe(VIP_QUOTA_WINDOW_DAYS);
+    expect(cap.body.quotaWindowDays).toBe(0);
     expect(cap.body.remainingQuota).toBe(VIP_QUOTA_MAX);
     expect(cap.body.usedQuota).toBe(0);
 
@@ -869,8 +872,8 @@ describeIfDb('VIP outreach (e2e)', () => {
       .get('/vip/capability')
       .set('Authorization', `Bearer ${salonC.token}`)
       .expect(200);
-    expect(afterWindow.body.usedQuota).toBe(0);
-    expect(afterWindow.body.remainingQuota).toBe(VIP_QUOTA_MAX);
+    expect(afterWindow.body.usedQuota).toBe(100);
+    expect(afterWindow.body.remainingQuota).toBe(VIP_QUOTA_MAX - 100);
     await request(app.getHttpServer())
       .post('/vip/requests')
       .set('Authorization', `Bearer ${salonC.token}`)
@@ -902,8 +905,8 @@ describeIfDb('VIP outreach (e2e)', () => {
           .send({ listId, requestedCount: 30, geographicRange: 'سعادت‌آباد' }),
       ),
     );
-    expect(responses.filter((res) => res.status === 201)).toHaveLength(5);
-    expect(responses.filter((res) => res.status === 409)).toHaveLength(5);
+    expect(responses.filter((res) => res.status === 201)).toHaveLength(3);
+    expect(responses.filter((res) => res.status === 409)).toHaveLength(7);
     expect(responses.every((res) => res.status === 201 || res.status === 409)).toBe(true);
     const holders = await prisma.client.vipTargetList.findUniqueOrThrow({ where: { id: listId } });
     expect(holders.status).toBe('IN_USE');

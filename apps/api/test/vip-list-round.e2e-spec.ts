@@ -1,3 +1,4 @@
+import { fundVipTestSalon } from './support/fund-vip-test-salon';
 import { randomUUID } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -81,6 +82,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
     );
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
+    await app.listen(0, '127.0.0.1');
     prisma = app.get(PrismaService);
     const identity = await prisma.client.$queryRaw<
       Array<{ name: string; comment: string | null; sysid: string }>
@@ -147,6 +149,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
       .set('Idempotency-Key', `grant-${randomUUID()}`)
       .send({ salonId })
       .expect(201);
+    await fundVipTestSalon(app, salonId, adminToken);
   }
 
   async function readyList(count = 30) {
@@ -191,13 +194,13 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
   async function visible(token: string, listId: string) {
     const page = await request(app.getHttpServer())
       .get('/vip/lists')
-      .query({ regionCode: '03', packageGroup: 30 })
+      .query({ regionCode: '03', packageGroup: 100 })
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     return (page.body.items as Array<{ id: string }>).some((item) => item.id === listId);
   }
 
-  it('admits five distinct salons, refuses a sixth, and races the last slot', async () => {
+  it('admits three distinct salons, refuses a fourth, and races the last slot', async () => {
     const owners = [];
     for (let i = 0; i < 7; i += 1) {
       const owner = await createOwner(`slot-${i}`);
@@ -205,7 +208,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
       owners.push(owner);
     }
     const listId = await readyList();
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       expect(await visible(owners[i]!.token, listId)).toBe(true);
       expect((await createRequest(owners[i]!, listId)).status).toBe(201);
       expect(await visible(owners[i]!.token, listId)).toBe(false);
@@ -224,10 +227,10 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
     expect(detail.body.status).toBe('IN_USE');
-    expect(detail.body.roundOccupiedCount).toBe(5);
+    expect(detail.body.roundOccupiedCount).toBe(3);
     expect(detail.body.roundRemainingSlots).toBe(0);
     expect(detail.body.requestableBySalons).toBe(false);
-    expect(await prisma.client.vipRequest.count({ where: { listId, status: 'AWAITING_SAMPLE_WORK' } })).toBe(5);
+    expect(await prisma.client.vipRequest.count({ where: { listId, status: 'AWAITING_SAMPLE_WORK' } })).toBe(3);
   });
 
   it('releases an expired draft slot on mutating expiry, not on GET', async () => {
@@ -353,7 +356,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
       .set('Idempotency-Key', `cross-${randomUUID()}`)
       .expect(200);
     expect(opened.body.reservationRound).toBe(2);
-    expect(opened.body.roundRemainingSlots).toBe(5);
+    expect(opened.body.roundRemainingSlots).toBe(3);
     const [first, second] = await Promise.all([
       createRequest(owner, listId),
       createRequest(owner, listId),
@@ -408,9 +411,9 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
     ).toBe(2);
   });
 
-  it('opens a new round only while five unresolved occupants still hold the list', async () => {
+  it('opens a new round only while three unresolved occupants still hold the list', async () => {
     const holders = [];
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       const owner = await createOwner(`hold-${i}`);
       await grantVip(owner.tenantId);
       holders.push(owner);
@@ -434,7 +437,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
       .set('Idempotency-Key', reopenKey)
       .expect(200);
     expect(opened.body.reservationRound).toBe(2);
-    expect(opened.body.roundRemainingSlots).toBe(5);
+    expect(opened.body.roundRemainingSlots).toBe(3);
     expect(opened.body.requestableBySalons).toBe(true);
     const replay = await request(app.getHttpServer())
       .post(`/admin/vip/lists/${listId}/reopen`)
@@ -460,7 +463,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
       .send({ availability: 'ACTIVE', regionCode: '03' })
       .expect(200);
     expect(occupiedEnable.body.status).toBe('IN_USE');
-    expect(occupiedEnable.body.roundRemainingSlots).toBe(4);
+    expect(occupiedEnable.body.roundRemainingSlots).toBe(2);
     await request(app.getHttpServer())
       .patch(`/admin/vip/lists/${listId}`)
       .set('Authorization', `Bearer ${adminToken}`)
@@ -534,7 +537,7 @@ describeIfDisposable('VIP list reservation rounds (e2e)', () => {
                 AND r.reserved_until >= ${now}
               )
             )
-        ) < 5
+        ) < 3
     `;
     expect(JSON.stringify(requestability)).toMatch(/Index|Scan/i);
     const unresolved = await prisma.client.$queryRaw<Array<{ 'QUERY PLAN': unknown }>>`

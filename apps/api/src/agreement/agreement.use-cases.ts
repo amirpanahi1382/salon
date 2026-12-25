@@ -20,7 +20,7 @@ import {
 } from '../infrastructure/http/idempotency';
 import {
   agreementHtmlDocument,
-  assertContractV1Intact,
+  assertCurrentContractIntact,
   renderContract,
   sha256Bytes,
   sha256Utf8,
@@ -65,7 +65,7 @@ export class PublishAgreementVersionUseCase {
 
   async execute(admin: PlatformAdminPrincipal) {
     this.assertEnabled();
-    const contract = assertContractV1Intact();
+    const contract = assertCurrentContractIntact();
     const existing = await this.prisma.client.agreementVersion.findUnique({
       where: { versionKey: contract.versionKey },
     });
@@ -144,7 +144,7 @@ export class GetCurrentAgreementUseCase {
       where: { id: principal.userId, salonId: principal.tenantId },
       select: { phone: true },
     });
-    const contract = assertContractV1Intact();
+    const contract = assertCurrentContractIntact();
     if (version.templateDigest !== contract.templateDigest || version.versionKey !== contract.versionKey) {
       throw new NotFoundError('No agreement is available.');
     }
@@ -177,7 +177,7 @@ export class PresentAgreementUseCase {
     assertAgreementEnabled(this.config);
     const owner = await assertPhoneOwner(this.prisma, principal, 'AWAITING_AGREEMENT');
     const fields = normalizeDeclaredFields(input, owner.phone);
-    const contract = assertContractV1Intact();
+    const contract = assertCurrentContractIntact();
     const version = await currentVersion(this.prisma);
     if (version.versionKey !== contract.versionKey || version.templateDigest !== contract.templateDigest) {
       throw new NotFoundError('No agreement is available.');
@@ -327,18 +327,19 @@ export class AcceptAgreementUseCase {
       assertSameIdempotentRequest(existing.requestHash, requestHash);
       const prior = await tx.agreementAcceptance.findFirst({
         where: { id: existing.resourceId, salonId: principal.tenantId },
+        include: { version: { select: { versionKey: true } } },
       });
       if (!prior) {
         throw new ConflictError('Agreement acceptance could not be replayed.');
       }
-      return acceptanceBody(prior, true);
+      return acceptanceBody(prior, true, principal.accessState === 'PRODUCT' ? 'PRODUCT' : 'AWAITING_PAYMENT');
     }
 
     const salon = await tx.salon.findUnique({
       where: { id: principal.tenantId },
       select: { accessState: true, status: true },
     });
-    if (!salon || salon.status !== 'ACTIVE' || salon.accessState !== 'AWAITING_AGREEMENT') {
+    if (!salon || salon.status !== 'ACTIVE' || !['AWAITING_AGREEMENT', 'PRODUCT'].includes(salon.accessState)) {
       throw new ConflictError('This salon is not waiting for agreement acceptance.');
     }
     const user = await tx.user.findFirst({
@@ -353,7 +354,7 @@ export class AcceptAgreementUseCase {
     if (!user?.phone) {
       throw new ForbiddenError('This agreement is for a phone-owned salon.');
     }
-    const contract = assertContractV1Intact();
+    const contract = assertCurrentContractIntact();
     const version = await tx.agreementVersion.findFirst({
       where: { versionKey: contract.versionKey },
       orderBy: { publishedAt: 'desc' },
@@ -447,9 +448,9 @@ export class AcceptAgreementUseCase {
     });
     const updated = await tx.$queryRaw<Array<{ id: string }>>`
       UPDATE salons
-      SET access_state = 'AWAITING_PAYMENT', updated_at = clock_timestamp()
+      SET access_state = CASE WHEN access_state = 'PRODUCT' THEN 'PRODUCT'::"SalonAccessState" ELSE 'AWAITING_PAYMENT'::"SalonAccessState" END, updated_at = clock_timestamp()
       WHERE id = ${principal.tenantId}::uuid
-        AND access_state = 'AWAITING_AGREEMENT'
+        AND access_state IN ('AWAITING_AGREEMENT', 'PRODUCT')
       RETURNING id
     `;
     if (updated.length !== 1) {
@@ -472,14 +473,15 @@ export class AcceptAgreementUseCase {
           sessionId: principal.sessionId,
           requestId: context.requestId,
           correlationId: context.correlationId,
-          accessState: 'AWAITING_PAYMENT',
+          accessState: salon.accessState === 'PRODUCT' ? 'PRODUCT' : 'AWAITING_PAYMENT',
         },
       },
     });
     const stored = await tx.agreementAcceptance.findFirstOrThrow({
       where: { id: acceptanceId, salonId: principal.tenantId },
+      include: { version: { select: { versionKey: true } } },
     });
-    return acceptanceBody(stored, false);
+    return acceptanceBody(stored, false, principal.accessState === 'PRODUCT' ? 'PRODUCT' : 'AWAITING_PAYMENT');
   }
 }
 
@@ -668,7 +670,7 @@ async function assertPhoneOwner(
   principal: AuthenticatedPrincipal,
   accessState: 'AWAITING_AGREEMENT',
 ): Promise<{ phone: string }> {
-  if (principal.role !== 'OWNER' || principal.accessState !== accessState) {
+  if (principal.role !== 'OWNER' || principal.accessState !== accessState && principal.accessState !== 'PRODUCT') {
     throw new ForbiddenError('This account cannot accept the agreement.');
   }
   const user = await prisma.client.user.findFirst({
@@ -677,7 +679,7 @@ async function assertPhoneOwner(
       salonId: principal.tenantId,
       role: 'OWNER',
       status: 'ACTIVE',
-      salon: { status: 'ACTIVE', accessState },
+      salon: { status: 'ACTIVE', accessState: { in: [accessState, 'PRODUCT'] } },
     },
     select: { phone: true },
   });
@@ -688,7 +690,7 @@ async function assertPhoneOwner(
 }
 
 async function currentVersion(prisma: PrismaService) {
-  const contract = assertContractV1Intact();
+  const contract = assertCurrentContractIntact();
   const version = await prisma.client.agreementVersion.findUnique({
     where: { versionKey: contract.versionKey },
   });
@@ -713,13 +715,14 @@ function publishedBody(version: {
 }
 
 function acceptanceBody(
-  acceptance: { id: string; templateDigest: string; renderedDigest: string; acceptedAt: Date },
+  acceptance: { id: string; templateDigest: string; renderedDigest: string; acceptedAt: Date; version: { versionKey: string } },
   replayed: boolean,
+  accessState: 'PRODUCT' | 'AWAITING_PAYMENT' = 'AWAITING_PAYMENT',
 ) {
   return {
     acceptanceId: acceptance.id,
-    accessState: 'AWAITING_PAYMENT' as const,
-    versionKey: 'CONTRACT_V1',
+    accessState,
+    versionKey: acceptance.version.versionKey,
     templateDigest: acceptance.templateDigest,
     renderedDigest: acceptance.renderedDigest,
     acceptedAt: acceptance.acceptedAt.toISOString(),

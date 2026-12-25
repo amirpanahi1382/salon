@@ -179,6 +179,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/agreement',
         builder: (context, state) => const AgreementScreen(),
       ),
+      GoRoute(path: '/vip/purchase', builder: (context, state) => const PaymentScreen()),
+      GoRoute(path: '/vip/purchase/agreement', builder: (context, state) => const AgreementScreen()),
       GoRoute(
         path: '/payment',
         builder: (context, state) => const PaymentScreen(),

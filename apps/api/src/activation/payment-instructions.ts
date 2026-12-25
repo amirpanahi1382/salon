@@ -52,7 +52,7 @@ export function paymentInstructionsForAcceptance(input: {
   acceptanceId: string;
   versionId: string;
 }): PaymentInstructionSnapshot | null {
-  if (input.versionKey !== 'CONTRACT_V1' || input.amountIrr !== CONTRACT_PAYMENT_AMOUNT_IRR) {
+  if (!['CONTRACT_V1', 'CONTRACT_V2'].includes(input.versionKey) || input.amountIrr !== CONTRACT_PAYMENT_AMOUNT_IRR) {
     return null;
   }
   const amountLabel = formatIrrAmountLabel(input.amountIrr);

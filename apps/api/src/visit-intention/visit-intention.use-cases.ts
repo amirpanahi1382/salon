@@ -233,7 +233,7 @@ export class AdminCreateVipVisitIntentionUseCase {
       audience: 'ADMIN',
       insert: async (tx, id, now) => {
         const recipient = await tx.vipRequestRecipient.findFirst({
-          where: { id: recipientId, vipRequestId: request.id, salonId: request.salonId },
+          where: { id: recipientId, vipRequestId: request.id, salonId: request.salonId, replacedByRecipientId: null },
           select: { id: true },
         });
         if (!recipient) throw new NotFoundError('VIP recipient not found');

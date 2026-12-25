@@ -42,7 +42,7 @@ describe('VIP shared rules', () => {
     expect(nearestVipPackageGroup(100)).toBe(100);
   });
 
-  it('keeps the rolling seven-day quota and one-draft rule as shared policy', () => {
+  it('retains the historical window constant and the one-draft rule', () => {
     expect(VIP_QUOTA_MAX).toBe(500);
     expect(VIP_LIST_ROUND_SLOT_CAPACITY).toBe(3);
     expect(VIP_QUOTA_WINDOW_DAYS).toBe(7);
@@ -121,7 +121,7 @@ describe('VIP shared rules', () => {
   it('derives admin VIP execution from MessageRequest/Delivery, not from request existence', () => {
     expect(VIP_QUOTA_MAX).toBe(500);
     expect(VIP_QUOTA_WINDOW_DAYS).toBe(7);
-    expect(VIP_QUOTA_EXCEEDED_MESSAGE).toBe('VIP rolling-window quota would be exceeded');
+    expect(VIP_QUOTA_EXCEEDED_MESSAGE).toBe('اعتبار VIP کافی نیست.');
     expect(VIP_OUTREACH_EXECUTION_STATES).toEqual([
       'NOT_YET_QUEUED',
       'QUEUED',

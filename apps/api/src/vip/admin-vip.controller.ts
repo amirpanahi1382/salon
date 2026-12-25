@@ -1,3 +1,4 @@
+import { ReplaceVipRecipientUseCase } from './replace-vip-recipient.use-case';
 import {
   Body,
   Controller,
@@ -59,6 +60,7 @@ import {
 @Controller('admin/vip')
 export class AdminVipController {
   constructor(
+    private readonly replaceRecipient: ReplaceVipRecipientUseCase,
     private readonly importList: ImportVipListUseCase,
     private readonly listLists: ListVipListsUseCase,
     private readonly getList: GetVipListUseCase,
@@ -77,6 +79,14 @@ export class AdminVipController {
     private readonly outreachSalon: GetAdminVipOutreachSalonUseCase,
     private readonly outreachRequest: GetAdminVipOutreachRequestUseCase,
   ) {}
+
+  @Post('outreach/requests/:id/recipients/:recipientId/replace')
+  @HttpCode(201)
+  replaceFailedRecipient(
+    @CurrentPlatformAdmin() admin: PlatformAdminPrincipal,
+    @Param('id', UuidParam) id: string,
+    @Param('recipientId', UuidParam) recipientId: string,
+  ) { return this.replaceRecipient.execute(admin, id, recipientId); }
 
   @Get('outreach/salons')
   @ApiOperation({

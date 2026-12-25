@@ -4,7 +4,6 @@ import {
   VIP_ACTIVE_DRAFT_STATUS,
   VIP_IN_PROGRESS_STATUSES,
   VIP_LIST_ROUND_SLOT_CAPACITY,
-  VIP_QUOTA_WINDOW_DAYS,
   VIP_REGION_CODES,
   VIP_REGIONS,
   VIP_RESERVATION_TTL_MS,
@@ -114,9 +113,7 @@ export class VipRepository {
   }
 
   listActiveListsByRegion(regionCode: string, salonId: string, now = new Date(), packageGroup?: number) {
-    const groupFilter = packageGroup
-      ? Prisma.sql`AND usable.package_group = ${packageGroup}`
-      : Prisma.empty;
+    const groupFilter = Prisma.empty;
     return this.prisma.client.$queryRaw<Array<{
       id: string;
       name: string;
@@ -282,7 +279,7 @@ export class VipRepository {
    * Stored quota excludes CANCELLED. When `evaluatedAt` is set, an overdue
    * sample draft also does not consume quota. That read does not cancel the row.
    */
-  async quotaUsedSince(db: Db, salonId: string, since: Date, evaluatedAt?: Date) {
+  async reservedCreditsUsed(db: Db, salonId: string, evaluatedAt?: Date) {
     const effectiveDraft = evaluatedAt
       ? Prisma.sql`AND NOT (
           status = 'AWAITING_SAMPLE_WORK'::"VipRequestStatus"
@@ -293,11 +290,20 @@ export class VipRepository {
       SELECT COALESCE(SUM(requested_count), 0) AS used
       FROM vip_requests
       WHERE salon_id = ${salonId}::uuid
-        AND status <> 'CANCELLED'::"VipRequestStatus"
-        AND created_at >= ${since}
+        AND (submitted_at IS NOT NULL OR status <> 'CANCELLED'::"VipRequestStatus")
         ${effectiveDraft}
     `;
     return Number(rows[0]?.used ?? 0);
+  }
+
+  async purchasedCredits(db: Db, salonId: string): Promise<number> {
+    const rows = await db.$queryRaw<Array<{ total: bigint }>>`
+      SELECT COUNT(*) * 500 AS total FROM activation_receipts
+      WHERE salon_id = ${salonId}::uuid
+        AND phase = 'APPROVED'::"ActivationReceiptPhase"
+        AND amount_irr = 50000000.00
+    `;
+    return Number(rows[0]?.total ?? 0);
   }
 
   async classifyReserveFailure(
@@ -542,9 +548,6 @@ export class VipRepository {
     return new Date(now.getTime() + VIP_RESERVATION_TTL_MS);
   }
 
-  quotaWindowStart(now: Date): Date {
-    return new Date(now.getTime() - VIP_QUOTA_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-  }
 
   findRequestForSalon(salonId: string, id: string, db: Db = this.prisma.client) {
     return db.vipRequest.findFirst({
@@ -639,7 +642,7 @@ export class VipRepository {
         r.requested_count AS "requestedCount",
         ${VIP_RECIPIENT_PROGRESS_COUNTS}
       FROM vip_requests r
-      LEFT JOIN vip_request_recipients rec ON rec.vip_request_id = r.id AND rec.salon_id = r.salon_id
+      LEFT JOIN vip_current_request_recipients rec ON rec.vip_request_id = r.id AND rec.salon_id = r.salon_id
       LEFT JOIN message_requests mr ON mr.id = rec.message_request_id AND mr.salon_id = r.salon_id
       LEFT JOIN message_deliveries d ON d.message_request_id = mr.id AND d.salon_id = r.salon_id
       ${VIP_RECIPIENT_STOP_JOIN}

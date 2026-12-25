@@ -88,8 +88,9 @@ export const VIP_LIST_MAX_CONTACTS = 100;
 export const VIP_QUOTA_MAX = 500;
 /** Distinct salons that may occupy one list reservation round. */
 export const VIP_LIST_ROUND_SLOT_CAPACITY = 3;
+/** Historical seven-day boundary retained for compatibility and regression fixtures. Paid credits never reset. */
 export const VIP_QUOTA_WINDOW_DAYS = 7;
-export const VIP_QUOTA_EXCEEDED_MESSAGE = 'VIP rolling-window quota would be exceeded';
+export const VIP_QUOTA_EXCEEDED_MESSAGE = 'اعتبار VIP کافی نیست.';
 /** The salon must finish or let this draft expire before starting another. */
 export const VIP_ACTIVE_DRAFT_STATUS = 'AWAITING_SAMPLE_WORK' as const;
 /** Visible history. These do not block another request. */

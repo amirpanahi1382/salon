@@ -303,3 +303,8 @@ Keep `/metrics` off the public internet (bind to a private network or scrape fro
 ## Error taxonomy (client `error` field)
 
 `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `RATE_LIMITED`, `BUSINESS_RULE`, `INFRASTRUCTURE_ERROR` (503), `INTERNAL_ERROR` (unexpected; no internals in the body).
+
+
+## Paid VIP credit rollout
+
+Apply migration 20261226100000_vip_recipient_replacements and runtime ACL provisioning before starting compatible API or recovery processes. The security-invoker view vip_current_request_recipients requires SELECT access for the restricted runtime role. Historical snapshots and messages remain in the base table. Run scripts/vip-paid-credit-preflight.sql through the identity-verified read-only workflow and resolve historical deficits explicitly. Payment approval remains manual with bank attestation. Credits derive from approved receipts and lifetime request allocations, without a new counter or automatic weekly refill. Publish CONTRACT_V2 explicitly through the existing operator endpoint. Publication does not rewrite CONTRACT_V1 acceptances or activate payment flags. After replacements have been created, a rollback must retain replacement-aware reads. An older binary reading all base recipients would double-count historical attempts.
