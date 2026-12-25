@@ -42,6 +42,10 @@ For an update: save the old revision/config, take database **and** object backup
 
 The rehearsal overlay binds only 127.0.0.1:18080/18443 when corresponding metadata is supplied and uses Caddy's private test CA. It is not a public TLS certificate. Production uses the normal Caddyfile with ACME and requires working DNS/ports.
 
+## Backup and recovery
+
+Use the [encrypted backup runbook](BACKUP.md) for a quiescent database/object/config snapshot and verified extraction. Its complete restore was rehearsed on separate PostgreSQL and MinIO resources. Off-host storage, scheduling, retention and WAL recovery remain deployment work.
+
 ## Android release
 
 Owner supplies a durable signing identity and backs it up separately. Create a private Java properties file containing `storeFile` (absolute keystore path), `storePassword`, `keyAlias`, `keyPassword`; restrict it and the keystore to mode 0600. Do not commit them. Losing the signing key prevents compatible direct APK updates.

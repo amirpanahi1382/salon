@@ -252,6 +252,7 @@ Canonical `salon-db` holds the transferred VIP inventory: 29 `ORIGINAL_TEHRAN` l
 | Concern | Status |
 | --- | --- |
 | Outbox + worker | **Implemented** |
+| Encrypted server backups | **Implemented, local rehearsal:** quiescent DB/object/runtime-secret capture into Restic, verified extraction and isolated full restore; off-host destination, schedules, WAL and recovery objectives remain open |
 | Single-server release package | **Implemented, rehearsal only:** `infra/production` builds API plus isolated receipt/VIP maintenance, private PostgreSQL/MinIO and HTTPS proxy; migrations are explicit; no sending worker; real-host rollout remains separate |
 | Android release configuration | **Implemented:** private owner-supplied signing and explicit HTTPS API required; Internet permission and cleartext restriction in release manifest; owner-key/device acceptance remains separate |
 | Isolated activation-receipt quarantine recovery | **Implemented:** a separate restricted-runtime process can quarantine expired owned receipt uploads without loading outbox, providers, VIP recovery, retention, or a deletion adapter; automatic object deletion is rejected and remains deferred |
