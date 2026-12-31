@@ -17,7 +17,7 @@ Severity: **P1** blocks trustworthy production at modest scale or integrity. **P
 | TD-09 | P3 | Search | Customer search is `ILIKE` substring. Fine at ~3k; `pg_trgm` / prefix deferred | Re-bench before adding extension |
 | TD-10 | P3 | Indexes | Scale migration added indexes that may overlap later messaging/VIP indexes | Measure before dropping |
 | TD-11 | P2 | Config | `REDIS_URL` required; Redis unused. Throttle is in-memory per API process | Do not put Redis on the auth path until multi-instance is real; then fail closed |
-| TD-12 | P2 | Messaging | No consent/opt-out | Product + legal before send-at-scale |
+| TD-12 | P2 | Messaging | Admin can record/lift a platform-wide future-send stop; initial marketing-consent evidence and self-service opt-out remain open | Product + legal before send-at-scale |
 | TD-13 | P3 | API | `GET /users` is an unbounded list; `GET /auth/owner` leftover | Cursor page; consider deleting owner probe |
 | TD-14 | P3 | Flutter | User admin, salon PATCH, void, segments, standalone transactions are API-only | Add screens only with a workflow reason |
 | TD-15 | P2 | VIP | VIP Bale is an explicit non-feature (`BALE_NOT_IMPLEMENTED`) | Do not enable Safir for VIP accidentally |

@@ -27,9 +27,12 @@ Platform-owned: `platform_admins`, `vip_target_lists`, `vip_target_contacts` (li
 | `agreement_versions` | Published contract | Immutable. Unique `version_key`. Startup does not insert one |
 | `agreement_presentations` | Server rendering | Immutable. Declared fields and rendered text are AES-256-GCM ciphertext |
 | `agreement_acceptances` | Explicit acceptance | Immutable. One presentation. Encrypted snapshot. `checkbox_confirmed` must be true |
+| `activation_receipt_upload_cleanups` | Receipt quarantine | Unique object key, receipt/tenant FK, upload generation and fenced cleanup claim |
 | `activation_receipts` | Transfer evidence | Private object `activation-receipts/{salonId}/{id}`. Phases `UPLOADING`, `FAILED`, `STORED`, `SUPERSEDED`, `UNDER_REVIEW`, `APPROVED`, `REJECTED`. One stored, one uploading, and one under-review row per salon. `APPROVED` requires `bank_attestation_wording` to be the admin’s exact manual sentence. Evidence columns and a decided row do not change. Not a ledger payment |
 | `users` | Operator | Required unique canonical `phone`. Nullable unique `email` is contact only. A trigger rejects a phone that a platform admin already has. Unique `(id, salon_id)` supports composite creator FKs. `credentials_version` starts at 0 and increments on password recovery |
 | `platform_admins` | Platform operator | No tenant. Required unique canonical `phone`. Nullable unique `email` is contact only. The same trigger rejects a salon user's phone. Same `credentials_version` rule |
+| `signup_phone_challenges` / `signup_phone_verify_attempts` | Signup possession | Phone hash, challenge state and idempotent verification attempts |
+| `phone_owner_completions` | Signup completion | Idempotent creation result tied to one owner and salon |
 | `password_recovery_challenges` | Recovery possession | Phone hash only. Separate from `signup_phone_challenges`. One open challenge per phone hash. `SUPPRESSED` is an ineligible start that never called the SMS provider |
 | `password_recovery_verify_attempts` | Recovery verify | HMAC of the verify request. Never the code |
 | `password_recovery_completions` | Recovery idempotency | Replays a consumed proof by Idempotency-Key. No phone, password, or proof stored |
@@ -42,13 +45,16 @@ Platform-owned: `platform_admins`, `vip_target_lists`, `vip_target_contacts` (li
 | `message_requests` | Intent | See CHECKs below |
 | `message_deliveries` | Execution | Unique `message_request_id`; unique `(salon_id, provider_request_id)` |
 | `return_commitments` | Recovery fact | Unique per `(salon_id, source_message_request_id)` and `(salon_id, source_message_delivery_id)`. Partial unique `(salon_id, actual_visit_id)` WHERE not null. Creator/updater XOR: composite salon user FKs **or** `platform_admins.id` (`return_commitments_created_actor_chk` / `updated_actor_chk`). Partial index `(salon_id, expected_at, id)` WHERE `actual_visit_id` IS NULL is a **candidate** filter for the operational open list; operational openness also requires NOT EXISTS a later Visit after source `submitted_at`. Not an appointment. |
+| `visit_intention_contact_revisions` | Disclosure history | Per-intention revision and actor for reported contact details |
+| `platform_message_stops` / `platform_message_stop_events` | Contact policy | Platform-wide phone stop state and its event history |
+| `message_global_stop_outcomes` | Execution history | Durable skip for the affected request or VIP recipient |
 | `visit_intentions` | Reported intention | Not a ReturnCommitment. Subject is `CUSTOMER` or `VIP_PROSPECT`. Time precision `UNKNOWN` / `DATE` / `INSTANT`; `agreed_date` is a PostgreSQL `DATE` and `agreed_instant` is null unless precision is `INSTANT`. One open customer intention per `(salon_id, customer_id)`. One open VIP recipient intention per `(salon_id, vip_request_recipient_id)`. Explicit `linked_visit_id` settles follow-up. Salon-supplied disclosure columns are not target-list identity. |
 | `vip_target_lists` | Platform list | Reservation CHECK: `IN_USE` iff reserved fields set. Optional `region_code` (`01`–`14` CHECK); null = historical/non-regional. Optional `catalog_membership` (`ORIGINAL_TEHRAN`); null = not in that reviewed collection. The column does not rewrite status, reservation, or contacts |
 | `vip_target_contacts` | List rows | Phone CHECK `09[0-9]{9}`; unique phone per list; display name optional |
 | `vip_salon_entitlements` | Product flag | Unique `salon_id`; revoke pair CHECK |
 | `vip_requests` | Intent | Unique `(id, salon_id)` and `(id, salon_id, list_id, reservation_round)` for slot identity. Optional `discount_kind` (`PERCENT` / `RIAL`) and `discount_amount` NUMERIC(19,2); both null means no discount |
-| `vip_list_round_slots` | Reservation race guard | At most five slot numbers per list/round, one salon per list/round. Migration `20261125120000` adds a composite FK tying the request to the same salon, list, and round. Rehearsed on a disposable database; not applied to canonical. |
-| `vip_request_recipients` | Snapshot | Optional `message_request_id`; linked request must share `salon_id` |
+| `vip_list_round_slots` | Reservation race guard | Slot numbers 1–3 per list/round (CHECK in `20261213120000_vip_three_salon_capacity`); unique salon and unique slot number within that list/round. A composite FK ties the request to the same salon, list and round. |
+| `vip_request_recipients` | Snapshot | Optional `message_request_id`; linked request must share `salon_id`. Replacement preserves the historical row. The `vip_current_request_recipients` view excludes superseded attempts from current fulfillment counts |
 | `vip_sample_works` | Committed metadata | Unique `object_key`; bytes in MinIO; nullable `verified_at` is point-in-time evidence and remains null for unverified history |
 | `vip_sample_work_uploads` | Durable upload intent | Request/tenant, digest/type/size, reserved position, generation/token/lease, and optional committed sample link |
 | `vip_sample_work_cleanups` | Abandoned-attempt cleanup | Unique generation-specific key; request + claim generation fences; bounded worker retries |

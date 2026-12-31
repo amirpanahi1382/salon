@@ -18,7 +18,8 @@ pnpm workspace (`apps/*` except Flutter, plus `packages/*`):
 | `packages/database` | Prisma schema, migrations, client |
 | `packages/config` | Zod env loading |
 | `packages/shared` | Money, JWT principal types, intelligence rules, events |
-| `infra/docker` | Compose: PostgreSQL 16, Redis 7, MinIO |
+| `infra/docker` | Local development Compose: PostgreSQL 16, Redis 7, MinIO |
+| [Server release](infra/production/README.md) | Caddy, API, isolated maintenance, private PostgreSQL and MinIO; explicit migrations |
 
 API and worker are **two processes**, not one Nest app with a background thread.
 
@@ -31,7 +32,7 @@ Flutter  →  NestJS API  →  PostgreSQL (Prisma)
               (VIP sample works + private activation receipts)
 ```
 
-Redis is required by env/Compose and is **not used by application code**. MinIO stores VIP sample works and private activation receipt images; a PostgreSQL backup does not include those objects.
+Configuration requires `REDIS_URL`. Local Compose includes Redis; the server release has no Redis service or application client. MinIO stores VIP sample works and private activation receipt images; a PostgreSQL backup does not include those objects.
 
 ## Prerequisites
 
@@ -106,7 +107,7 @@ Phone and password sign in through `POST /auth/login/phone`. The server chooses 
 
 Tenant is always taken from the authenticated user. A body `salonId` is ignored/rejected.
 
-Phone-first onboarding is a separate restricted journey: phone → OTP → password entered twice and one OWNER account → login → published `CONTRACT_V1` presentation and explicit acceptance → card-transfer instructions and receipt upload → `UNDER_REVIEW` → platform-admin bank-check attestation and approval → fresh product session. A pending owner can sign in but cannot use CRM, VIP, messaging, or other product routes. Signup, agreement acceptance, and manual transfer each have separate flags that default off. There is no payment gateway; uploading a receipt does not confirm payment. Contract publication and live rollout are separate operator decisions. See `docs/current-state-system-spec.md` and `architecture/security.md` for the exact gates and evidence limits.
+Phone-first onboarding is a separate restricted journey: phone → OTP → password entered twice and one OWNER account → login → published `CONTRACT_V2` presentation and explicit acceptance → card-transfer instructions and receipt upload → `UNDER_REVIEW` → platform-admin bank-check attestation and approval → fresh product session. A pending owner can sign in but cannot use CRM, VIP, messaging, or other product routes. Signup, agreement acceptance, and manual transfer each have separate flags that default off. There is no payment gateway; uploading a receipt does not confirm payment. Contract publication and live rollout are separate operator decisions. See `docs/current-state-system-spec.md` and `architecture/security.md` for the exact gates and evidence limits.
 
 A **Visit** is a completed historical interaction, not a booking.
 

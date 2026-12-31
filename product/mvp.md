@@ -1,6 +1,6 @@
 # Current product scope
 
-**Status:** Scope reviewed for the phone-first journey on 2026-10-20
+**Status:** Repository product scope; live rollout is tracked separately
 **Authority for “does it exist?”:** `docs/current-state-system-spec.md`
 
 This file defines **what the product is allowed to be now**. It is not a historical phase checklist.
@@ -69,8 +69,8 @@ These capabilities exist in the repository (API + schema + tests; Flutter unless
 
 - Admin target lists (Excel, max 100 contacts)
 - Salon entitlement grant/revoke (not billing)
-- Reserve ACTIVE list, rolling quota 500 contacts / 7 days (request sizes 30/50/100), sample works in MinIO, submit CAS
-- Recipients snapshotted; manual dispatch onto the **same** message queue
+- Eligible lists admit three distinct salons with unresolved work per round. Each qualifying approved 50,000,000 IRR receipt buys 500 persistent credits. Reserve up to 100 recipients, bounded by usable contacts and remaining credit. Upload sample work to MinIO and submit; the 30-day fulfillment deadline starts at final submission.
+- Recipients and optional percent/IRR offer text are snapshotted at creation. Admin dispatch uses the same manual queue. An eligible replacement for a failed recipient retains the original credit allocation and deadline.
 - VIP Bale: placeholder `BALE_NOT_IMPLEMENTED` / queue select-bale rejected
 
 ### Platform
@@ -91,10 +91,10 @@ These capabilities exist in the repository (API + schema + tests; Flutter unless
 | Contact policy | Platform-admin future-send stop for a canonical phone | Initial marketing consent proof and a self-service opt-in/opt-out center |
 | VIP Bale | Status + API rejection | Safir send for VIP phones |
 | Intelligence scale | SQL aggregates for visits | Uncapped, indexed serving for large tenants |
-| Billing | VIP entitlement flag | Subscriptions, invoices, metering |
+| Commercial access | Manual receipt approval, repeat purchases, prepaid VIP credit and allocation, separate VIP entitlement | Recurring subscriptions, invoicing, payment gateway |
 | Redis | Compose + required env | Application client |
 | `GET /auth/owner` | Exists | Product surface; leftover auth probe |
-| Phone-first onboarding | OTP possession and completion; one restricted owner; versioned agreement presentation/acceptance; manual card-transfer instructions, receipt upload/review, admin approval, and Flutter screens. All three write-path flags default off | Live OTP/cutover, legal approval, publication of `CONTRACT_V1` on the target API, actual bank-transfer verification, and a payment gateway |
+| Phone-first onboarding | OTP possession and completion; one restricted owner; versioned agreement presentation/acceptance; manual card-transfer instructions, receipt upload/review, admin approval, and Flutter screens. All three write-path flags default off | Live OTP/cutover, legal approval, operator publication of `CONTRACT_V2` on the target API, actual bank-transfer verification, and a payment gateway |
 
 ---
 
@@ -106,11 +106,10 @@ First-release operating mode for sending remains **manual admin processing**. Th
 
 Deferred after first release (not implementation tasks now):
 
-- VIP percent/IRR discounts (persistence and messaging)
 - Automatic VIP provider sending
-- Automatic object deletion for abandoned VIP samples and activation receipts
+- Automatic activation-receipt deletion in the isolated release runtime. VIP sample recovery already cleans eligible abandoned objects.
 - Large-data query tuning (dashboard/revenue-drop spills, indexes, cache, partitions)
-- Server-era supervision and off-device backups
+- Public-host commissioning and off-host backup operations. The single-server package and encrypted capture/restore procedure are in [the release runbook](../infra/production/README.md).
 
 ## Deferred (allowed later, not current work)
 

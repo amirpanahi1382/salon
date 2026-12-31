@@ -50,7 +50,7 @@ Internal API layout is use-case modules (`auth`, `agreement`, `activation`, `sal
                  API → MinIO (VIP sample work + private activation receipts)
                  Worker → MinIO (VIP abandoned-upload cleanup only)
 
-Redis: Compose + REDIS_URL required; no app client.
+Redis: local development Compose service; REDIS_URL required by config. No application client or Redis service in the server package.
 ```
 
 ---
@@ -97,7 +97,7 @@ The worker releases expired upload leases in bounded batches and retries deletio
 ## 6. Storage and config
 
 - PostgreSQL is the system of record.
-- MinIO/S3-compatible: VIP images and private activation-receipt images through `@salon/object-storage`. The API uploads/reads both; the worker's abandoned-attempt cleanup is narrowly scoped to VIP uploads. Receipt images have no public URL or automatic cleanup worker and need a backup independent of PostgreSQL.
+- MinIO/S3-compatible: VIP images and private activation-receipt images through `@salon/object-storage`. The API uploads/reads both; the worker's abandoned-attempt cleanup is narrowly scoped to VIP uploads. Expired owned receipt uploads enter quarantine; both isolated maintenance entry points refuse automatic receipt deletion. Receipt bytes are private and need object-storage backup alongside the PostgreSQL dump.
 - Env via `@salon/config` Zod schema. Names in `.env.example`. Never document secret values.
 - Bale credentials are **platform env**, not per-salon secrets.
 

@@ -59,7 +59,7 @@ When documentation and implementation disagree, investigate. Do not silently tre
 - Never use floating-point for money.
 - Persist `NUMERIC(19,2)` / Prisma `Decimal`. APIs use **decimal strings**.
 - Currency is **IRR** only.
-- `Transaction.amount` is the financial source of truth. Line items must sum to the header (application-enforced today).
+- `Transaction.amount` is the financial source of truth. Line items must sum to the header (checked by the writer and by deferred PostgreSQL constraint triggers at commit; see `domain/financial-domain.md` for historical rows).
 - Do not rewrite historical financial rows. **Void** instead.
 - `ON DELETE RESTRICT` on financial history. Customer/visit delete must 409 when transactions (including `VOIDED`) or message history exist.
 
