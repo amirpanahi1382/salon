@@ -71,7 +71,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return Scaffold(
         body: Stack(
           children: [
-            const Positioned.fill(child: DashboardBackdrop()),
             SafeArea(
               child: ListView(
                 padding: const EdgeInsets.all(AppTokens.space16),
@@ -90,7 +89,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return Scaffold(
         body: Stack(
           children: [
-            const Positioned.fill(child: DashboardBackdrop()),
             SafeArea(
               child: ListView(
                 padding: const EdgeInsets.all(AppTokens.space16),
@@ -111,7 +109,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: DashboardBackdrop()),
           SafeArea(
             bottom: false,
             child: RefreshIndicator(

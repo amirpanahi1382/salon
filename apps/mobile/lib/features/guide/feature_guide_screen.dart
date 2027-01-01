@@ -123,10 +123,8 @@ class _FeatureGuideScreenState extends ConsumerState<FeatureGuideScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTokens.bg,
       body: Stack(
         children: [
-          const Positioned.fill(child: _GuideBackdrop()),
           SafeArea(
             child: Column(
               children: [
@@ -275,26 +273,6 @@ class _GuideStep {
   final String body;
   final IconData icon;
   final IconData smallIcon;
-}
-
-class _GuideBackdrop extends StatelessWidget {
-  const _GuideBackdrop();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        center: const Alignment(0.65, -0.55),
-        radius: 1.2,
-        colors: [
-          AppTokens.accentSecondary.withValues(alpha: 0.37),
-          AppTokens.surfaceElevated,
-          AppTokens.bg,
-        ],
-        stops: const [0, 0.52, 1],
-      ),
-    ),
-  );
 }
 
 class _GuideArt extends StatelessWidget {

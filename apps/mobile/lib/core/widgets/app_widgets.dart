@@ -6,77 +6,9 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../../shared/labels.dart';
 
+export 'app_backdrop.dart';
+
 enum AppSurfaceTone { base, elevated, hero }
-
-/// Shared page backdrop inspired by the reference glassmorphism composition.
-/// It is presentation-only: route content remains unchanged above these layers.
-class AppBackdrop extends StatelessWidget {
-  const AppBackdrop({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppTokens.bg,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.92, -0.92),
-                radius: 1.15,
-                colors: [
-                  AppTokens.accentSecondary.withValues(alpha: 0.50),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(-0.95, 0.78),
-                radius: 1.25,
-                colors: [
-                  AppTokens.accentDeep.withValues(alpha: 0.42),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.82, 0.78),
-                radius: 1.05,
-                colors: [
-                  AppTokens.accent.withValues(alpha: 0.20),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  AppTokens.surfaceGlass.withValues(alpha: 0.30),
-                  Colors.transparent,
-                  AppTokens.accentSecondary.withValues(alpha: 0.10),
-                ],
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
-}
 
 class AppSurface extends StatelessWidget {
   const AppSurface({

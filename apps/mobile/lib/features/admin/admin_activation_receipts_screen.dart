@@ -563,7 +563,7 @@ class _ReceiptImageViewerState extends State<_ReceiptImageViewer> {
   @override
   Widget build(BuildContext context) {
     return Dialog.fullscreen(
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.transparent,
       child: Stack(
         children: [
           Positioned.fill(
