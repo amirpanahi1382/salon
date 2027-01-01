@@ -1,3 +1,4 @@
+import { createBoundOtpFetch } from './otp-transport';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InfrastructureError } from '@salon/shared';
 import { AppConfigService } from '../infrastructure/config/app-config.service';
@@ -34,7 +35,9 @@ export class OtpyProvider implements OtpProvider {
     private readonly config: AppConfigService,
     @Optional() @Inject(OTPY_HTTP) http?: typeof fetch,
   ) {
-    this.http = http ?? globalThis.fetch.bind(globalThis);
+    this.http = http ?? (config.values.OTPY_LOCAL_ADDRESS
+      ? createBoundOtpFetch(config.values.OTPY_LOCAL_ADDRESS)
+      : globalThis.fetch.bind(globalThis));
   }
 
   async send(phone: string): Promise<OtpSendReceipt> {

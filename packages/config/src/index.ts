@@ -82,6 +82,9 @@ const envSchema = z.object({
   OTPY_API_KEY: z.preprocess((value) => value === '' ? undefined : value,
     z.string().min(1).max(512).optional()),
   OTPY_BASE_URL: z.string().url().default('https://api.otpy.ir'),
+  /** Optional local interface IP for development hosts using a VPN. TLS stays verified. */
+  OTPY_LOCAL_ADDRESS: z.preprocess((value) => value === '' ? undefined : value,
+    z.string().refine((value) => isIP(value) !== 0, 'Expected a local IP address').optional()),
   OTPY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30_000).default(10_000),
   /**
    * Historical values stay readable so an old environment file still loads.
